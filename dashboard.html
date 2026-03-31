@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>CHAINFLOW — Supply Chain Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@300;400;600;700;900&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg-void:#05060a; --bg-deep:#080b12; --bg-card:#0d1117; --bg-panel:#111622; --bg-hover:#161d2e;
+  --border:#1c2640; --border-glow:#1e3a5f;
+  --btc:#f7931a; --btc-dim:#7a4910;
+  --cyan:#00d4ff; --cyan-dim:#004d5e;
+  --green:#00ff88; --green-dim:#00401f;
+  --red:#ff3366; --red-dim:#400015;
+  --yellow:#ffe600; --purple:#8b5cf6;
+  --text-primary:#e8eaf0; --text-secondary:#6b7a99; --text-muted:#2e3a52;
+  --font-mono:'Share Tech Mono',monospace;
+  --font-body:'Barlow Condensed',sans-serif;
+  --font-head:'Orbitron',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg-void);color:var(--text-primary);font-family:var(--font-body);font-size:15px;line-height:1.5;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:0;background-image:linear-gradient(rgba(0,212,255,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,.018) 1px,transparent 1px);background-size:40px 40px;pointer-events:none}
+body::after{content:'';position:fixed;inset:0;z-index:9999;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.03) 2px,rgba(0,0,0,.03) 4px);pointer-events:none}
+#root{position:relative;z-index:1;display:flex;min-height:100vh}
+
+/* SIDEBAR */
+.sidebar{width:72px;flex-shrink:0;background:var(--bg-deep);border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;padding:20px 0;gap:8px;position:fixed;top:0;left:0;bottom:0;z-index:100}
+.sidebar-logo{width:44px;height:44px;display:flex;align-items:center;justify-content:center;margin-bottom:20px}
+.nav-item{width:48px;height:48px;display:flex;align-items:center;justify-content:center;border-radius:8px;cursor:pointer;transition:all .2s;position:relative;color:var(--text-secondary);border:1px solid transparent}
+.nav-item:hover,.nav-item.active{background:var(--bg-hover);color:var(--cyan);border-color:var(--border-glow)}
+.nav-item.active::before{content:'';position:absolute;left:-1px;top:50%;transform:translateY(-50%);width:3px;height:24px;background:var(--cyan);border-radius:0 2px 2px 0}
+.nav-item svg{width:20px;height:20px}
+.nav-tip{position:absolute;left:58px;background:var(--bg-panel);border:1px solid var(--border);color:var(--text-primary);padding:4px 10px;border-radius:4px;font-family:var(--font-mono);font-size:11px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s;letter-spacing:.05em;z-index:200}
+.nav-item:hover .nav-tip{opacity:1}
+.sidebar-bottom{margin-top:auto;display:flex;flex-direction:column;gap:8px;align-items:center}
+
+/* MAIN */
+.main{margin-left:72px;flex:1;display:flex;flex-direction:column;min-height:100vh;padding-bottom:36px}
+
+/* TOPBAR */
+.topbar{height:56px;background:var(--bg-deep);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;position:sticky;top:0;z-index:90}
+.brand{font-family:var(--font-head);font-size:14px;font-weight:900;letter-spacing:.2em;color:var(--btc);text-transform:uppercase}
+.brand span{color:var(--cyan)}
+.sep{width:1px;height:24px;background:var(--border)}
+.top-section{font-family:var(--font-mono);font-size:11px;color:var(--text-secondary);letter-spacing:.1em;text-transform:uppercase}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:16px}
+.btc-ticker{font-family:var(--font-mono);font-size:13px;color:var(--btc);display:flex;align-items:center;gap:6px}
+.btc-change{font-size:11px}.btc-change.up{color:var(--green)}.btc-change.down{color:var(--red)}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pdot 2s infinite}
+@keyframes pdot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(.8)}}
+.live-label{font-family:var(--font-mono);font-size:10px;color:var(--text-secondary)}
+
+/* PAGES */
+.page{display:none;padding:24px;animation:fadeIn .3s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* PAGE HEADER */
+.ph{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:24px}
+.ph-title{font-family:var(--font-head);font-size:22px;font-weight:900;letter-spacing:.15em;text-transform:uppercase}
+.ph-title span{color:var(--cyan)}
+.ph-sub{font-family:var(--font-mono);font-size:11px;color:var(--text-secondary);letter-spacing:.1em;margin-top:4px}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:24px}
+.kpi{background:var(--bg-card);border:1px solid var(--border);border-radius:6px;padding:18px;position:relative;overflow:hidden;transition:border-color .2s}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.kpi.c-btc::before{background:var(--btc)}.kpi.c-cyan::before{background:var(--cyan)}
+.kpi.c-green::before{background:var(--green)}.kpi.c-red::before{background:var(--red)}
+.kpi.c-purple::before{background:var(--purple)}.kpi.c-yellow::before{background:var(--yellow)}
+.kpi:hover{border-color:var(--border-glow)}
+.kpi-label{font-family:var(--font-mono);font-size:10px;color:var(--text-secondary);letter-spacing:.15em;text-transform:uppercase;margin-bottom:8px}
+.kpi-val{font-family:var(--font-head);font-size:26px;font-weight:700;line-height:1;margin-bottom:6px}
+.kpi.c-btc .kpi-val{color:var(--btc)}.kpi.c-cyan .kpi-val{color:var(--cyan)}
+.kpi.c-green .kpi-val{color:var(--green)}.kpi.c-red .kpi-val{color:var(--red)}
+.kpi.c-purple .kpi-val{color:var(--purple)}.kpi.c-yellow .kpi-val{color:var(--yellow)}
+.kpi-sub{font-family:var(--font-mono);font-size:11px;color:var(--text-secondary)}
+
+/* GRID LAYOUTS */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.g3{display:grid;grid-template-columns:1fr 1fr 360px;gap:16px}
+.g-full{display:grid;grid-template-columns:1fr;gap:16px}
+.span2{grid-column:span 2}.span3{grid-column:span 3}
+
+/* PANEL */
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.panel-hd{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);background:var(--bg-panel)}
+.panel-title{font-family:var(--font-mono);font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--text-secondary);display:flex;align-items:center;gap:8px}
+.dot{width:6px;height:6px;border-radius:50%}
+.panel-body{padding:16px}
+.panel-body.np{padding:0}
+
+/* TABLE */
+.dt{width:100%;border-collapse:collapse}
+.dt th{font-family:var(--font-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted);padding:10px 16px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+.dt td{padding:11px 16px;border-bottom:1px solid rgba(28,38,64,.5);font-size:13px;vertical-align:middle}
+.dt tr:hover td{background:var(--bg-hover);cursor:pointer}
+.dt tr:last-child td{border-bottom:none}
+.cid{font-family:var(--font-mono);font-size:11px;color:var(--cyan)}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:3px;font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.b-active{background:rgba(0,212,255,.12);color:var(--cyan);border:1px solid rgba(0,212,255,.25)}
+.b-transit{background:rgba(247,147,26,.12);color:var(--btc);border:1px solid rgba(247,147,26,.25)}
+.b-complete{background:rgba(0,255,136,.12);color:var(--green);border:1px solid rgba(0,255,136,.25)}
+.b-pending{background:rgba(139,92,246,.12);color:var(--purple);border:1px solid rgba(139,92,246,.25)}
+.b-draft{background:rgba(107,122,153,.12);color:var(--text-secondary);border:1px solid var(--border)}
+.b-partial{background:rgba(255,230,0,.12);color:var(--yellow);border:1px solid rgba(255,230,0,.25)}
+.b-disputed{background:rgba(255,51,102,.12);color:var(--red);border:1px solid rgba(255,51,102,.25)}
+.b-btc{background:rgba(247,147,26,.12);color:var(--btc);border:1px solid rgba(247,147,26,.25)}
+.b-ln{background:rgba(255,230,0,.12);color:var(--yellow);border:1px solid rgba(255,230,0,.25)}
+.b-testnet{background:rgba(139,92,246,.12);color:var(--purple);border:1px solid rgba(139,92,246,.25)}
+
+/* PROGRESS */
+.prog{height:5px;background:var(--bg-deep);border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--cyan),var(--btc));border-radius:3px;transition:width .8s cubic-bezier(.4,0,.2,1)}
+.prog-row{display:flex;align-items:center;gap:8px}
+.prog-row .prog{flex:1}
+.prog-pct{font-family:var(--font-mono);font-size:10px;color:var(--text-secondary);min-width:30px}
+
+/* RISK BAR */
+.risk-row{display:flex;align-items:center;gap:6px}
+.risk-track{flex:1;height:4px;background:var(--bg-deep);border-radius:2px;overflow:hidden}
+.risk-fill{height:100%;border-radius:2px}
+.risk-low .risk-fill{background:var(--green)}
+.risk-medium .risk-fill{background:var(--yellow)}
+.risk-high .risk-fill{background:var(--btc)}
+.risk-critical .risk-fill{background:var(--red)}
+.risk-lbl{font-family:var(--font-mono);font-size:10px;min-width:48px}
+.risk-low .risk-lbl{color:var(--green)}.risk-medium .risk-lbl{color:var(--yellow)}
+.risk-high .risk-lbl{color:var(--btc)}.risk-critical .risk-lbl{color:var(--red)}
+
+/* TIMELINE */
+.tl{padding:4px 0}
+.tl-item{display:flex;gap:14px;padding:10px 0;position:relative}
+.tl-item:not(:last-child)::before{content:'';position:absolute;left:11px;top:30px;bottom:-10px;width:1px;background:var(--border)}
+.ms-dot{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;font-size:10px;font-family:var(--font-mono)}
+.ms-dot.s-pending{background:var(--bg-deep);border:1px solid var(--text-muted);color:var(--text-muted)}
+.ms-dot.s-complete{background:var(--green-dim);border:1px solid var(--green);color:var(--green)}
+.ms-dot.s-progress{background:rgba(0,212,255,.15);border:1px solid var(--cyan);color:var(--cyan);animation:ring 1.5s infinite}
+.ms-dot.s-awaiting{background:rgba(247,147,26,.15);border:1px solid var(--btc);color:var(--btc)}
+@keyframes ring{0%,100%{box-shadow:0 0 0 0 rgba(0,212,255,.4)}50%{box-shadow:0 0 0 5px rgba(0,212,255,0)}}
+.ms-body{flex:1}
+.ms-title{font-size:13px;font-weight:600;color:var(--text-primary);letter-spacing:.02em}
+.ms-meta{font-family:var(--font-mono);font-size:10px;color:var(--text-secondary);margin-top:2px}
+.ms-pay{font-family:var(--font-mono);font-size:11px;color:var(--btc);margin-top:3px}
+
+/* AI PANEL */
+.ai-hd{padding:14px 18px;background:linear-gradient(135deg,rgba(139,92,246,.1),rgba(0,212,255,.05));border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.ai-badge{background:rgba(139,92,246,.2);border:1px solid var(--purple);color:var(--purple);padding:3px 8px;border-radius:3px;font-family:var(--font-mono);font-size:10px;letter-spacing:.1em;animation:glow 3s infinite}
+@keyframes glow{0%,100%{box-shadow:0 0 5px rgba(139,92,246,.3)}50%{box-shadow:0 0 12px rgba(139,92,246,.6)}}
+.ai-item{padding:14px 18px;border-bottom:1px solid rgba(28,38,64,.6);display:flex;gap:12px}
+.ai-item:last-child{border-bottom:none}
+.ai-bar{width:3px;border-radius:2px;flex-shrink:0}
+.ai-bar.high{background:var(--red)}.ai-bar.medium{background:var(--btc)}.ai-bar.low{background:var(--green)}
+.ai-title{font-size:13px;font-weight:600;color:var(--text-primary);margin-bottom:3px}
+.ai-body{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.ai-impact{font-family:var(--font-mono);font-size:10px;color:var(--green);margin-top:4px;letter-spacing:.05em}
+
+/* PAYMENT ITEMS */
+.pay-item{display:flex;align-items:center;padding:12px 16px;gap:12px;border-bottom:1px solid rgba(28,38,64,.5);transition:background .15s}
+.pay-item:hover{background:var(--bg-hover)}
+.pay-icon{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.pay-icon.ln{background:rgba(255,230,0,.12);border:1px solid rgba(255,230,0,.3)}
+.pay-icon.btc{background:rgba(247,147,26,.12);border:1px solid rgba(247,147,26,.3)}
+.pay-desc{flex:1}
+.pay-desc .pr{font-size:13px;color:var(--text-primary)}
+.pay-desc .sc{font-family:var(--font-mono);font-size:10px;color:var(--text-secondary);margin-top:2px}
+.pay-amt{text-align:right;font-family:var(--font-mono)}
+.pay-amt .sats{font-size:14px;color:var(--btc)}
+.pay-amt .usd{font-size:10px;color:var(--text-secondary);margin-top:2px}
+
+/* ALERT ITEMS */
+.al-item{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;border-radius:4px;border:1px solid;animation:slideIn .3s ease}
+@keyframes slideIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+.al-item.info{background:rgba(0,212,255,.06);border-color:rgba(0,212,255,.2)}
+.al-item.warning{background:rgba(255,230,0,.06);border-color:rgba(255,230,0,.2)}
+.al-item.success{background:rgba(0,255,136,.06);border-color:rgba(0,255,136,.2)}
+.al-item.danger{background:rgba(255,51,102,.06);border-color:rgba(255,51,102,.2)}
+.al-icon{font-size:16px;flex-shrink:0;margin-top:1px}
+.al-title{font-size:13px;font-weight:600}
+.al-body{font-size:12px;color:var(--text-secondary);margin-top:2px;line-height:1.4}
+.al-time{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);margin-top:4px}
+
+/* MODAL */
+.modal-ov{display:none;position:fixed;inset:0;z-index:1000;background:rgba(5,6,10,.85);backdrop-filter:blur(4px);align-items:center;justify-content:center}
+.modal-ov.open{display:flex}
+.modal{background:var(--bg-card);border:1px solid var(--border-glow);border-radius:8px;width:920px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 0 40px rgba(0,212,255,.08);animation:slideUp .3s cubic-bezier(.4,0,.2,1)}
+@keyframes slideUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+.modal-hd{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--bg-panel)}
+.modal-title{font-family:var(--font-head);font-size:14px;letter-spacing:.12em;color:var(--cyan)}
+.modal-close{width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:4px;cursor:pointer;color:var(--text-secondary);background:transparent;border:none;transition:all .15s}
+.modal-close:hover{background:var(--red-dim);color:var(--red)}
+.modal-bd{padding:24px}
+
+/* FIELD */
+.fg{margin-bottom:16px}
+.fl{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);letter-spacing:.12em;text-transform:uppercase;margin-bottom:4px}
+.fv{font-size:14px;color:var(--text-primary)}
+.fv.mono{font-family:var(--font-mono);font-size:12px}
+.fv.accent{color:var(--cyan)}
+
+/* FORM */
+.form-sect{margin-bottom:28px}
+.form-sect-title{font-family:var(--font-mono);font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--cyan);margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.form-g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-group.full{grid-column:1/-1}
+label{font-family:var(--font-mono);font-size:10px;color:var(--text-secondary);letter-spacing:.12em;text-transform:uppercase}
+input,select,textarea{background:var(--bg-deep);border:1px solid var(--border);border-radius:4px;color:var(--text-primary);font-family:var(--font-body);font-size:14px;padding:10px 12px;outline:none;transition:border-color .2s,box-shadow .2s;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(0,212,255,.12)}
+textarea{resize:vertical;min-height:80px;font-size:13px}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:4px;font-family:var(--font-mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:all .2s;border:1px solid transparent;text-decoration:none}
+.btn-primary{background:var(--cyan);color:var(--bg-void);border-color:var(--cyan)}
+.btn-primary:hover{background:#00b8d9;box-shadow:0 0 16px rgba(0,212,255,.4)}
+.btn-btc{background:var(--btc);color:var(--bg-void);border-color:var(--btc)}
+.btn-btc:hover{box-shadow:0 0 16px rgba(247,147,26,.4)}
+.btn-ghost{background:transparent;color:var(--text-secondary);border-color:var(--border)}
+.btn-ghost:hover{border-color:var(--cyan);color:var(--cyan)}
+.btn-danger{background:transparent;color:var(--red);border-color:var(--red-dim)}
+.btn-danger:hover{background:var(--red-dim)}
+.btn-sm{padding:6px 12px;font-size:10px}
+.btn-lg{padding:14px 28px;font-size:13px}
+
+/* CHARTS */
+.chart-box{position:relative;height:200px}
+.chart-lg{height:260px}
+
+/* HASH */
+.hash{font-family:var(--font-mono);font-size:11px;color:var(--text-secondary);word-break:break-all;background:var(--bg-deep);padding:8px 12px;border-radius:4px;border:1px solid var(--border)}
+
+/* EMPTY STATE */
+.empty{text-align:center;padding:60px 20px;color:var(--text-secondary)}
+.empty .ei{font-size:40px;margin-bottom:12px;opacity:.4}
+.empty .em{font-family:var(--font-mono);font-size:11px;letter-spacing:.1em}
+
+/* SPINNER */
+.spinner{width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--cyan);border-radius:50%;animation:spin .8s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* WORLD MAP */
+.map-wrap{position:relative;background:var(--bg-deep);overflow:hidden;height:320px}
+.map-wrap canvas{width:100%!important;height:100%!important}
+.map-legend{position:absolute;bottom:12px;right:12px;display:flex;flex-direction:column;gap:6px;font-family:var(--font-mono);font-size:10px}
+.ml-row{display:flex;align-items:center;gap:6px;color:var(--text-secondary)}
+.ml-dot{width:8px;height:8px;border-radius:50%}
+
+/* TICKER */
+.ticker{background:var(--bg-deep);border-top:1px solid var(--border);padding:6px 24px;display:flex;align-items:center;gap:20px;overflow:hidden;font-family:var(--font-mono);font-size:11px;position:fixed;bottom:0;left:72px;right:0;z-index:80}
+.tl{color:var(--text-muted);letter-spacing:.1em}
+.tv{color:var(--btc)}
+.tsep{color:var(--text-muted)}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg-void)}
+::-webkit-scrollbar-thumb{background:var(--border-glow);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--cyan-dim)}
+
+/* MODAL GRID */
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+
+/* RESPONSIVE */
+@media(max-width:1200px){.g3{grid-template-columns:1fr 1fr}.g3 .span3{grid-column:span 2}}
+@media(max-width:900px){.g2,.g3{grid-template-columns:1fr}.mgrid,.form-g2,.form-g3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="root">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="18,2 34,10 34,26 18,34 2,26 2,10" fill="none" stroke="#f7931a" stroke-width="1.5"/>
+      <polygon points="18,8 28,13 28,23 18,28 8,23 8,13" fill="none" stroke="#00d4ff" stroke-width="1"/>
+      <circle cx="18" cy="18" r="4" fill="#f7931a"/>
+    </svg>
+  </div>
+  <div class="nav-item active" onclick="show('dashboard')" id="nv-dashboard">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+    <div class="nav-tip">DASHBOARD</div>
+  </div>
+  <div class="nav-item" onclick="show('contracts')" id="nv-contracts">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    <div class="nav-tip">CONTRACTS</div>
+  </div>
+  <div class="nav-item" onclick="show('tracking')" id="nv-tracking">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
+    <div class="nav-tip">LIVE TRACKING</div>
+  </div>
+  <div class="nav-item" onclick="show('payments')" id="nv-payments">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/><path d="M15 8.5c-.83-1-2-1.5-3-1.5-2.21 0-4 1.79-4 4s1.79 4 4 4c1 0 2.17-.5 3-1.5"/><path d="M12 6v2m0 8v2"/></svg>
+    <div class="nav-tip">PAYMENTS</div>
+  </div>
+  <div class="nav-item" onclick="show('analytics')" id="nv-analytics">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg>
+    <div class="nav-tip">ANALYTICS</div>
+  </div>
+  <div class="nav-item" onclick="show('ai')" id="nv-ai">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2a2 2 0 012 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 017 7h1a1 1 0 010 2h-1v1a2 2 0 01-2 2H5a2 2 0 01-2-2v-1H2a1 1 0 010-2h1a7 7 0 017-7h1V5.73A2 2 0 0110 4a2 2 0 012-2z"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg>
+    <div class="nav-tip">AI ENGINE</div>
+  </div>
+  <div class="sidebar-bottom">
+    <div class="nav-item" onclick="show('new-contract')" id="nv-new-contract">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      <div class="nav-tip">NEW CONTRACT</div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <span class="brand">CHAIN<span>FLOW</span></span>
+    <div class="sep"></div>
+    <span class="top-section" id="top-section">COMMAND CENTER</span>
+    <div class="top-right">
+      <span class="badge b-testnet">TESTNET</span>
+      <div class="btc-ticker">
+        <span>₿</span>
+        <span id="btc-price">$65,000</span>
+        <span class="btc-change up" id="btc-chg">+0.00%</span>
+      </div>
+      <div class="sep"></div>
+      <div class="live-dot"></div>
+      <span class="live-label">LIVE</span>
+    </div>
+  </header>
+
+  <!-- ═══ DASHBOARD ═══════════════════════════════════════ -->
+  <div class="page active" id="pg-dashboard">
+    <div class="ph">
+      <div><div class="ph-title">SUPPLY CHAIN <span>OVERVIEW</span></div><div class="ph-sub">// REAL-TIME GLOBAL LOGISTICS COMMAND CENTER</div></div>
+      <button class="btn btn-ghost btn-sm" onclick="loadDash()">↺ REFRESH</button>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi c-cyan"><div class="kpi-label">ACTIVE CONTRACTS</div><div class="kpi-val" id="k-active">—</div><div class="kpi-sub">In transit / active</div></div>
+      <div class="kpi c-green"><div class="kpi-label">COMPLETED</div><div class="kpi-val" id="k-complete">—</div><div class="kpi-sub">All milestones done</div></div>
+      <div class="kpi c-btc"><div class="kpi-label">TOTAL SETTLED</div><div class="kpi-val" id="k-settled">—</div><div class="kpi-sub" id="k-settled-usd">BTC + Lightning</div></div>
+      <div class="kpi c-purple"><div class="kpi-label">ON-TIME RATE</div><div class="kpi-val" id="k-ontime">—</div><div class="kpi-sub" id="k-delay">Avg delay: — h</div></div>
+      <div class="kpi c-red"><div class="kpi-label">TOTAL CONTRACTS</div><div class="kpi-val" id="k-total">—</div><div class="kpi-sub">All time</div></div>
+    </div>
+
+    <div class="g3" style="margin-bottom:16px">
+      <div class="panel">
+        <div class="panel-hd"><div class="panel-title"><span class="dot" style="background:var(--cyan)"></span>SHIPMENT VOLUME — 30d</div></div>
+        <div class="panel-body"><div class="chart-box"><canvas id="ch-vol"></canvas></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-hd"><div class="panel-title"><span class="dot" style="background:var(--btc)"></span>BTC SETTLEMENT FLOW</div></div>
+        <div class="panel-body"><div class="chart-box"><canvas id="ch-pay"></canvas></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-hd"><div class="panel-title"><span class="dot" style="background:var(--red);animation:pdot 1s infinite"></span>LIVE ALERTS</div></div>
+        <div class="panel-body np" id="alerts-list" style="padding:12px;display:flex;flex-direction:column;gap:8px">
+          <div class="empty"><div class="spinner"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="g3">
+      <div class="panel">
+        <div class="panel-hd"><div class="panel-title"><span class="dot" style="background:var(--yellow)"></span>RISK DISTRIBUTION</div></div>
+        <div class="panel-body">
+          <div class="chart-box" style="height:150px"><canvas id="ch-risk"></canvas></div>
+          <div id="risk-breakdown" style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-hd"><div class="panel-title"><span class="dot" style="background:var(--purple)"></span>TRANSPORT MODES</div></div>
+        <div class="panel-body">
+          <div class="chart-box" style="height:190px"><canvas id="ch-modes"></canvas></div>
+        </div>
+      </div>
+      <div class="panel span3">
+        <div class="panel-hd">
+          <div class="panel-title"><span class="dot" style="background:var(--green)"></span>RECENT CONTRACTS</div>
+          <button class="btn btn-ghost btn-sm" onclick="show('contracts')">VIEW ALL →</button>
+        </div>
+        <div class="panel-body np">
+          <table class="dt">
+            <thead><tr><th>CONTRACT #</th><th>ROUTE</th><th>CARGO</th><th>VALUE (USD)</th><th>STATUS</th><th>RISK</th><th>PROGRESS</th></tr></thead>
+            <tbody id="dash-contracts"><tr><td colspan="7" style="text-align:center;padding:30px"><div class="spinner"></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ CONTRACTS ══════════════════════════════════════ -->
+  <div class="page" id="pg-contracts">
+    <div class="ph">
+      <div><div class="ph-title">SMART <span>CONTRACTS</span></div><div class="ph-sub">// SUPPLY CHAIN CONTRACT REGISTRY & EXECUTION ENGINE</div></div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <select id="cf-status" onchange="loadContracts()" style="width:160px">
+          <option value="">ALL STATUSES</option>
+          <option value="draft">DRAFT</option>
+          <option value="pending_signatures">PENDING SIGS</option>
+          <option value="active">ACTIVE</option>
+          <option value="in_transit">IN TRANSIT</option>
+          <option value="partially_complete">PARTIAL</option>
+          <option value="complete">COMPLETE</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="show('new-contract')">+ NEW CONTRACT</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-body np">
+        <table class="dt">
+          <thead><tr><th>CONTRACT #</th><th>TITLE</th><th>ROUTE</th><th>MODE</th><th>VALUE</th><th>PAYMENT</th><th>STATUS</th><th>RISK</th><th>PROGRESS</th><th>DATE</th></tr></thead>
+          <tbody id="contracts-body"><tr><td colspan="10" style="text-align:center;padding:40px"><div class="spinner"></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ TRACKING ════════════════════════════════════════ -->
+  <div class="page" id="pg-tracking">
+    <div class="ph">
+      <div><div class="ph-title">LIVE <span>TRACKING</span></div><div class="ph-sub">// REAL-TIME GLOBAL SHIPMENT POSITIONS & ROUTE MONITORING</div></div>
+      <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-secondary)">
+        <span id="vessel-count">0</span> ACTIVE VESSELS / AIRCRAFT
+      </div>
+    </div>
+    <div class="panel" style="margin-bottom:16px">
+      <div class="panel-hd"><div class="panel-title"><span class="dot" style="background:var(--green);animation:pdot 1s infinite"></span>GLOBAL SHIPMENT MAP — LIVE</div></div>
+      <div class="map-wrap">
+        <canvas id="world-map"></canvas>
+        <div class="map-legend">
+          <div class="ml-row"><div class="ml-dot" style="background:var(--btc)"></div>SEA FREIGHT</div>
+          <div class="ml-row"><div class="ml-dot" style="background:var(--cyan)"></div>AIR FREIGHT</div>
+          <div class="ml-row"><div class="ml-dot" style="background:var(--green)"></div>ROAD / RAIL</div>
+        </div>
+      </div>
+    </div>
+    <div class="g2">
+      <div class="panel">
+        <div class="panel-hd"><div class="panel-title"><span class="dot" style="background:var(--cyan)"></span>POSITION FEED</div></div>
+        <div id="pos-feed" style="max-height:300px;overflow-y:auto">
+          <div class="empty"><div class="spinner"></div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-hd"><div class="panel-title"><span class="dot" style="background:var(--red)"></span>ANOMALY DETECTOR</div></div>
+        <div class="panel-body" id="anomaly-list">
+          <div class="al-item info">
+            <div class="al-icon">🔍</div>
+            <div><div class="al-title">MONITORING ACTIVE</div><div class="al-body">AI anomaly detection scanning all active shipments. All corridors nominal.</div><div class="al-time">LIVE</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ PAYMENTS ════════════════════════════════════════ -->
+  <div class="page" id="pg-payments">
+    <div class="ph">
+      <div><div class="ph-title">SETTLEMENT <span>DASHBOARD</span></div><div class="ph-sub">// BITCOIN + LIGHTNING NETWORK PAYMENT ENGINE</div></div>
+    </div>
+    <div class="kpi-grid" style="margin-bottom:20px">
+      <div class="kpi c-yellow"><div class="kpi-label">LN NODE STATUS</div><div class="kpi-val" style="font-size:18px" id="ln-status">CONNECTING…</div><div class="kpi-sub" id="ln-ch">— channels</div></div>
+      <div class="kpi c-btc"><div class="kpi-label">LIGHTNING VOLUME (24H)</div><div class="kpi-val" id="ln-vol">0.142 BTC</div><div class="kpi-sub">Via Lightning Network</div></div>
+      <div class="kpi c-green"><div class="kpi-label">ON-CHAIN SETTLED</div><div class="kpi-val" id="btc-vol">0.089 BTC</div><div class="kpi-sub">Confirmed on-chain</div></div>
+      <div class="kpi c-cyan"><div class="kpi-label">BLOCK HEIGHT</div><div class="kpi-val" id="block-h">—</div><div class="kpi-sub">Bitcoin Testnet</div></div>
+    </div>
+    <div class="g2">
+      <div class="panel">
+        <div class="panel-hd"><div class="panel-title"><span class="dot" style="background:var(--yellow)"></span>PAYMENT HISTORY</div></div>
+        <div id="pay-history"><div class="empty"><div class="spinner"></div></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-hd"><div class="panel-title"><span class="dot" style="background:var(--btc)"></span>SETTLEMENT FLOW (14d)</div></div>
+        <div class="panel-body"><div class="chart-box chart-lg"><canvas id="ch-settle"></canvas></div></div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <div class="panel-hd"><div class="panel-title">⚡ LIGHTNING NODE DETAILS</div></div>
+      <div class="panel-body">
+        <div class="mgrid">
+          <div>
+            <div class="fg"><div class="fl">NODE PUBKEY</div><div class="hash" id="ln-pubkey">Loading…</div></div>
+            <div class="fg"><div class="fl">ALIAS</div><div class="fv" id="ln-alias">—</div></div>
+          </div>
+          <div>
+            <div class="fg"><div class="fl">ACTIVE CHANNELS</div><div class="fv" id="ln-chcount">—</div></div>
+            <div class="fg"><div class="fl">NETWORK PEERS</div><div class="fv" id="ln-peers">—</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ ANALYTICS ═══════════════════════════════════════ -->
+  <div class="page" id="pg-analytics">
+    <div class="ph"><div><div class="ph-title">LOGISTICS <span>ANALYTICS</span></div><div class="ph-sub">// PERFORMANCE INTELLIGENCE, FORECASTING & ROUTE EFFICIENCY</div></div></div>
+    <div class="g2" style="margin-bottom:16px">
+      <div class="panel">
+        <div class="panel-hd"><div class="panel-title"><span class="dot" style="background:var(--cyan)"></span>SHIPMENT VOLUME TREND (60d)</div></div>
+        <div class="panel-body"><div class="chart-box chart-lg"><canvas id="ch-vol2"></canvas></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-hd"><div class="panel-title"><span class="dot" style="background:var(--green)"></span>DEMAND FORECAST (30d)</div></div>
+        <div class="panel-body"><div class="chart-box chart-lg"><canvas id="ch-forecast"></canvas></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-hd"><div class="panel-title"><span class="dot" style="background:var(--btc)"></span>TOP ROUTE PERFORMANCE</div></div>
+      <div class="panel-body np">
+        <table class="dt">
+          <thead><tr><th>ROUTE</th><th>VOLUME</th><th>AVG DELAY</th><th>ON-TIME %</th><th>PERFORMANCE BAR</th></tr></thead>
+          <tbody id="route-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ AI ENGINE ════════════════════════════════════════ -->
+  <div class="page" id="pg-ai">
+    <div class="ph">
+      <div><div class="ph-title">AI <span>ENGINE</span></div><div class="ph-sub">// CLAUDE-POWERED SUPPLY CHAIN INTELLIGENCE</div></div>
+      <div class="ai-badge">CLAUDE SONNET</div>
+    </div>
+    <div class="g2" style="margin-bottom:16px">
+      <!-- Risk Analyzer -->
+      <div class="panel">
+        <div class="panel-hd"><div class="panel-title"><span class="dot" style="background:var(--red)"></span>RISK ANALYZER</div></div>
+        <div class="panel-body">
+          <div class="form-group" style="margin-bottom:12px"><label>ORIGIN</label><input id="ai-org" type="text" value="Shanghai Port, China"/></div>
+          <div class="form-group" style="margin-bottom:12px"><label>DESTINATION</label><input id="ai-dst" type="text" value="Rotterdam Port, Netherlands"/></div>
+          <div class="form-g2" style="margin-bottom:12px">
+            <div class="form-group"><label>MODE</label><select id="ai-mode"><option value="sea">SEA</option><option value="air">AIR</option><option value="road">ROAD</option><option value="multimodal">MULTIMODAL</option></select></div>
+            <div class="form-group"><label>VALUE (USD)</label><input id="ai-val" type="number" value="250000"/></div>
+          </div>
+          <div class="form-group" style="margin-bottom:16px"><label>CARGO TYPE</label><input id="ai-cargo" type="text" value="Electronics — Consumer Devices"/></div>
+          <button class="btn btn-primary" style="width:100%" onclick="runRisk()">⚡ ANALYZE RISK</button>
+          <div id="risk-out" style="margin-top:16px;display:none"></div>
+        </div>
+      </div>
+      <!-- Route Optimizer -->
+      <div class="panel">
+        <div class="panel-hd"><div class="panel-title"><span class="dot" style="background:var(--green)"></span>ROUTE OPTIMIZER</div></div>
+        <div class="panel-body">
+          <div class="form-group" style="margin-bottom:12px"><label>ORIGIN</label><input id="ro-org" type="text" value="Singapore Hub"/></div>
+          <div class="form-group" style="margin-bottom:12px"><label>DESTINATION</label><input id="ro-dst" type="text" value="Los Angeles Port"/></div>
+          <div class="form-g2" style="margin-bottom:12px">
+            <div class="form-group"><label>MODE</label><select id="ro-mode"><option value="sea">SEA</option><option value="air">AIR</option><option value="multimodal">MULTIMODAL</option></select></div>
+            <div class="form-group"><label>PRIORITY</label><select id="ro-pri"><option value="balanced">BALANCED</option><option value="cost">COST</option><option value="speed">SPEED</option><option value="eco">ECO</option></select></div>
+          </div>
+          <div class="form-group" style="margin-bottom:16px"><label>CARGO TYPE</label><input id="ro-cargo" type="text" value="general"/></div>
+          <button class="btn btn-primary" style="width:100%" onclick="runRoute()">🗺 OPTIMIZE ROUTE</button>
+          <div id="route-out" style="margin-top:16px;display:none"></div>
+        </div>
+      </div>
+    </div>
+    <!-- AI Insights -->
+    <div class="panel">
+      <div class="ai-hd">
+        <div class="ai-badge">AI INSIGHTS</div>
+        <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-secondary)">Powered by Claude · Auto-refreshes every 60s</span>
+      </div>
+      <div id="ai-insights"><div class="empty" style="padding:40px"><div class="spinner"></div></div></div>
+    </div>
+  </div>
+
+  <!-- ═══ NEW CONTRACT ══════════════════════════════════════ -->
+  <div class="page" id="pg-new-contract">
+    <div class="ph">
+      <div><div class="ph-title">CREATE <span>CONTRACT</span></div><div class="ph-sub">// DEPLOY NEW SUPPLY CHAIN SMART CONTRACT ON-CHAIN</div></div>
+      <button class="btn btn-ghost btn-sm" onclick="show('contracts')">← BACK</button>
+    </div>
+    <div style="max-width:900px">
+      <div class="panel">
+        <div class="panel-body">
+          <!-- 01 Details -->
+          <div class="form-sect">
+            <div class="form-sect-title">01 / CONTRACT DETAILS</div>
+            <div class="form-group full" style="margin-bottom:14px"><label>CONTRACT TITLE *</label><input id="nc-title" type="text" placeholder="Electronics Shipment Q1 — Shenzhen to Rotterdam"/></div>
+            <div class="form-g2">
+              <div class="form-group"><label>ORIGIN LOCATION *</label><input id="nc-org" type="text" placeholder="Shenzhen Port, China"/></div>
+              <div class="form-group"><label>DESTINATION *</label><input id="nc-dst" type="text" placeholder="Rotterdam Port, Netherlands"/></div>
+              <div class="form-group"><label>TRANSPORT MODE</label><select id="nc-mode"><option value="sea">🚢 SEA</option><option value="air">✈ AIR</option><option value="road">🚛 ROAD</option><option value="rail">🚂 RAIL</option><option value="multimodal" selected>🔀 MULTIMODAL</option></select></div>
+              <div class="form-group"><label>INCOTERMS</label><select id="nc-inc"><option value="">SELECT</option><option value="FOB">FOB</option><option value="CIF">CIF</option><option value="DDP">DDP</option><option value="EXW">EXW</option><option value="FCA">FCA</option><option value="DAP">DAP</option></select></div>
+            </div>
+          </div>
+          <!-- 02 Cargo -->
+          <div class="form-sect">
+            <div class="form-sect-title">02 / CARGO SPECIFICATION</div>
+            <div class="form-g3">
+              <div class="form-group"><label>CARGO DESCRIPTION *</label><input id="nc-cargo" type="text" placeholder="Electronics — Consumer Devices"/></div>
+              <div class="form-group"><label>WEIGHT (KG)</label><input id="nc-wt" type="number" placeholder="15000"/></div>
+              <div class="form-group"><label>DECLARED VALUE (USD)</label><input id="nc-val" type="number" placeholder="280000"/></div>
+            </div>
+            <div class="form-g2" style="margin-top:14px">
+              <div class="form-group"><label>ESTIMATED DEPARTURE</label><input id="nc-dep" type="datetime-local"/></div>
+              <div class="form-group"><label>ESTIMATED ARRIVAL</label><input id="nc-arr" type="datetime-local"/></div>
+            </div>
+          </div>
+          <!-- 03 Payment -->
+          <div class="form-sect">
+            <div class="form-sect-title">03 / PAYMENT CONFIGURATION</div>
+            <div class="form-g2">
+              <div class="form-group"><label>SETTLEMENT METHOD</label><select id="nc-pay"><option value="lightning">⚡ LIGHTNING NETWORK</option><option value="bitcoin">₿ ON-CHAIN BITCOIN</option></select></div>
+              <div class="form-group"><label>REQUIRED SIGNATURES (M-of-N)</label><select id="nc-sigs"><option value="1">1 signature</option><option value="2" selected>2 signatures (Multisig)</option><option value="3">3 signatures (Multisig)</option></select></div>
+            </div>
+          </div>
+          <!-- 04 Milestones -->
+          <div class="form-sect">
+            <div class="form-sect-title">04 / PAYMENT MILESTONES</div>
+            <div id="ms-list"></div>
+            <button class="btn btn-ghost btn-sm" onclick="addMS()" style="margin-top:8px">+ ADD MILESTONE</button>
+            <div id="ms-total" style="margin-top:10px;font-family:var(--font-mono);font-size:11px;color:var(--text-secondary)">Total: 0%</div>
+          </div>
+          <!-- Submit -->
+          <div style="display:flex;gap:12px;justify-content:flex-end;padding-top:16px;border-top:1px solid var(--border)">
+            <button class="btn btn-ghost" onclick="show('contracts')">CANCEL</button>
+            <button class="btn btn-primary btn-lg" onclick="submitContract()" id="submit-btn">🔗 DEPLOY CONTRACT</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- TICKER -->
+<div class="ticker">
+  <span class="tl">CHAINFLOW</span><span class="tsep">|</span>
+  <span class="tl">BTC</span><span class="tv" id="tk-btc">$65,000</span><span class="tsep">·</span>
+  <span class="tl">NETWORK</span><span class="tv" style="color:var(--green)">TESTNET</span><span class="tsep">·</span>
+  <span class="tl">MODE</span><span class="tv" style="color:var(--cyan)">DEMO ACTIVE</span><span class="tsep">·</span>
+  <span class="tl">CONTRACTS</span><span class="tv" id="tk-cts">—</span><span class="tsep">·</span>
+  <span class="tl" id="tk-time"></span>
+</div>
+
+<!-- CONTRACT MODAL -->
+<div class="modal-ov" id="modal">
+  <div class="modal">
+    <div class="modal-hd">
+      <div class="modal-title" id="modal-title">CONTRACT DETAIL</div>
+      <button class="modal-close" onclick="closeModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-bd" id="modal-body"><div class="empty"><div class="spinner"></div></div></div>
+  </div>
+</div>
+
+<script>
+// ─── STATE ────────────────────────────────────────────────
+let ws = null, btcBase = 65000, contracts = [], charts = {}, msCount = 0;
+
+const PAGE_LABELS = {
+  dashboard:'COMMAND CENTER', contracts:'CONTRACT REGISTRY',
+  tracking:'LIVE TRACKING', payments:'SETTLEMENT DASHBOARD',
+  analytics:'ANALYTICS ENGINE', ai:'AI ENGINE', 'new-contract':'NEW CONTRACT'
+};
+
+// ─── NAVIGATION ───────────────────────────────────────────
+function show(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const pg = document.getElementById('pg-' + name);
+  const nv = document.getElementById('nv-' + name);
+  if (pg) pg.classList.add('active');
+  if (nv) nv.classList.add('active');
+  document.getElementById('top-section').textContent = PAGE_LABELS[name] || name.toUpperCase();
+  const loaders = { dashboard: loadDash, contracts: loadContracts, tracking: loadTracking,
+    payments: loadPayments, analytics: loadAnalytics, ai: loadAI, 'new-contract': initNC };
+  if (loaders[name]) loaders[name]();
+}
+
+// ─── WEBSOCKET ────────────────────────────────────────────
+function initWS() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  try {
+    ws = new WebSocket(`${proto}://${location.host}/ws`);
+    ws.onmessage = e => {
+      const d = JSON.parse(e.data);
+      if (d.type === 'price_update') onPrice(d);
+      if (d.type === 'shipment_update') onShipment(d);
+    };
+    ws.onclose = () => setTimeout(initWS, 3000);
+    ws.onerror = () => {};
+  } catch(e) {}
+}
+
+function onPrice(d) {
+  const prev = btcBase;
+  btcBase = d.btc_usd;
+  const pct = ((btcBase - prev) / prev * 100).toFixed(2);
+  const fmt = '$' + Math.round(btcBase).toLocaleString();
+  ['btc-price','tk-btc'].forEach(id => { const el = document.getElementById(id); if(el) el.textContent = fmt; });
+  const ce = document.getElementById('btc-chg');
+  if (ce) { const up = btcBase >= prev; ce.textContent = (up?'+':'') + pct + '%'; ce.className = 'btc-change ' + (up?'up':'down'); }
+}
+
+function onShipment(d) {
+  const feed = document.getElementById('pos-feed');
+  if (!feed) return;
+  const el = document.createElement('div');
+  el.style.cssText = 'padding:10px 14px;border-bottom:1px solid rgba(28,38,64,.5);animation:slideIn .3s ease';
+  el.innerHTML = `<div style="display:flex;align-items:center;gap:10px">
+    <div style="width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);flex-shrink:0"></div>
+    <div style="flex:1">
+      <div style="font-size:13px">${d.origin} → ${d.destination}</div>
+      <div style="font-family:var(--font-mono);font-size:10px;color:var(--text-secondary);margin-top:2px">
+        ${d.lat}°, ${d.lon}° · ${d.speed_knots} kn · ${d.status.replace(/_/g,' ').toUpperCase()}
+      </div>
+    </div>
+    <span class="badge b-active" style="font-size:9px">LIVE</span>
+  </div>`;
+  const empty = feed.querySelector('.empty');
+  if (empty) empty.remove();
+  feed.insertBefore(el, feed.firstChild);
+  if (feed.children.length > 8) feed.removeChild(feed.lastChild);
+  const vc = document.getElementById('vessel-count');
+  if (vc) vc.textContent = feed.children.length;
+}
+
+// ─── API ──────────────────────────────────────────────────
+async function api(path, opts = {}) {
+  try {
+    const r = await fetch(path, { headers: {'Content-Type':'application/json',...(opts.headers||{})}, ...opts });
+    if (!r.ok) throw new Error(r.statusText);
+    return await r.json();
+  } catch(e) { console.error('API', path, e); return null; }
+}
+
+// ─── FORMATTERS ───────────────────────────────────────────
+function fmtDate(d) { if (!d) return '—'; return new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'2-digit'}); }
+function fmtSats(s) { if (!s) return '—'; return s < 100000 ? s.toLocaleString() + ' sats' : (s/1e8).toFixed(6) + ' BTC'; }
+function fmtUSD(v) { return '$' + (v||0).toLocaleString('en-US',{maximumFractionDigits:0}); }
+
+function statusBadge(s) {
+  const m = {active:'b-active',in_transit:'b-transit',complete:'b-complete',pending_signatures:'b-pending',draft:'b-draft',partially_complete:'b-partial',disputed:'b-disputed',cancelled:'b-draft'};
+  return `<span class="badge ${m[s]||'b-draft'}">${(s||'').replace(/_/g,' ').toUpperCase()}</span>`;
+}
+
+function riskBar(lvl, score) {
+  const cc = {low:'var(--green)',medium:'var(--yellow)',high:'var(--btc)',critical:'var(--red)'};
+  const pct = Math.round((score||0)*100);
+  return `<div class="risk-row risk-${lvl||'low'}">
+    <div class="risk-track"><div class="risk-fill" style="width:${pct}%"></div></div>
+    <span class="risk-lbl">${(lvl||'').toUpperCase()}</span>
+  </div>`;
+}
+
+function progBar(p) {
+  return `<div class="prog-row"><div class="prog" style="flex:1"><div class="prog-fill" style="width:${p}%"></div></div><span class="prog-pct">${p}%</span></div>`;
+}
+
+// ─── CHART HELPERS ────────────────────────────────────────
+const CDO = {
+  responsive:true, maintainAspectRatio:false,
+  plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(13,17,23,.95)',borderColor:'rgba(0,212,255,.3)',borderWidth:1,titleColor:'#6b7a99',bodyColor:'#e8eaf0',titleFont:{family:"'Share Tech Mono'"},bodyFont:{family:"'Barlow Condensed'",size:13}}},
+  scales:{x:{grid:{color:'rgba(28,38,64,.5)'},ticks:{color:'#2e3a52',font:{family:"'Share Tech Mono'",size:10}}},y:{grid:{color:'rgba(28,38,64,.5)'},ticks:{color:'#2e3a52',font:{family:"'Share Tech Mono'",size:10}}}},
+};
+
+function mkLine(id, labels, data, color='#00d4ff', fill=true) {
+  const ctx = document.getElementById(id); if (!ctx) return;
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart(ctx, {type:'line', data:{labels, datasets:[{data, borderColor:color, backgroundColor:color+'18', fill, tension:.4, pointRadius:2, pointHoverRadius:5, borderWidth:2}]}, options:CDO});
+}
+
+function mkDoughnut(id, labels, data, colors) {
+  const ctx = document.getElementById(id); if (!ctx) return;
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart(ctx, {type:'doughnut', data:{labels, datasets:[{data, backgroundColor:colors, borderWidth:0, hoverOffset:4}]}, options:{responsive:true, maintainAspectRatio:false, cutout:'65%', plugins:{legend:{position:'right',labels:{color:'#6b7a99',font:{family:"'Share Tech Mono'",size:10},boxWidth:10}},tooltip:CDO.plugins.tooltip}}});
+}
+
+// ─── DASHBOARD ────────────────────────────────────────────
+async function loadDash() {
+  const [dash, vol, pay, risk, modes] = await Promise.all([
+    api('/api/analytics/dashboard'), api('/api/analytics/shipment-volume?days=30'),
+    api('/api/analytics/payment-flow?days=30'), api('/api/analytics/risk-heatmap'),
+    api('/api/analytics/transport-modes'),
+  ]);
+
+  if (dash) {
+    set('k-active', dash.active_contracts);
+    set('k-complete', dash.completed_contracts);
+    set('k-settled', fmtSats(dash.total_settled_sats));
+    set('k-settled-usd', fmtUSD(dash.total_settled_usd) + ' USD equiv.');
+    set('k-ontime', Math.round((dash.on_time_rate||0)*100) + '%');
+    set('k-delay', `Avg delay: ${dash.average_delay_hours}h`);
+    set('k-total', dash.total_contracts);
+    set('tk-cts', dash.total_contracts);
+  }
+
+  if (vol?.data) {
+    const d = vol.data.slice(-14);
+    mkLine('ch-vol', d.map(x=>x.date.slice(5)), d.map(x=>x.count), '#00d4ff');
+  }
+  if (pay?.data) {
+    const d = pay.data.slice(-14);
+    mkLine('ch-pay', d.map(x=>x.date.slice(5)), d.map(x=>x.amount_sats/1e8), '#f7931a');
+  }
+  if (risk?.distribution) {
+    const d = risk.distribution;
+    mkDoughnut('ch-risk', ['LOW','MEDIUM','HIGH','CRITICAL'], [d.low,d.medium,d.high,d.critical], ['#00ff88','#ffe600','#f7931a','#ff3366']);
+    const rb = document.getElementById('risk-breakdown');
+    if (rb) rb.innerHTML = Object.entries(d).map(([k,v])=>`<div style="text-align:center"><div style="font-family:var(--font-head);font-size:18px;font-weight:700;color:${{low:'var(--green)',medium:'var(--yellow)',high:'var(--btc)',critical:'var(--red)'}[k]}">${v}</div><div style="font-family:var(--font-mono);font-size:9px;color:var(--text-muted);letter-spacing:.1em">${k.toUpperCase()}</div></div>`).join('');
+  }
+  if (modes?.modes) {
+    const mc = {sea:'#00d4ff',air:'#f7931a',road:'#00ff88',rail:'#8b5cf6',multimodal:'#ffe600',pipeline:'#ff3366'};
+    const e = Object.entries(modes.modes).sort((a,b)=>b[1]-a[1]);
+    mkDoughnut('ch-modes', e.map(([k])=>k.toUpperCase()), e.map(([,v])=>v), e.map(([k])=>mc[k]||'#6b7a99'));
+  }
+
+  const c = await api('/api/contracts?limit=8');
+  if (c) { contracts = c; renderCTable(c, 'dash-contracts', true); }
+  renderAlerts();
+}
+
+function renderAlerts() {
+  const list = document.getElementById('alerts-list');
+  if (!list) return;
+  const alerts = [
+    {t:'warning',i:'⚠️',title:'Customs Delay — CF-20250102-A4X',body:'Cargo held at Rotterdam. Est. 6h delay. Insurance clause triggered.',time:'2m ago'},
+    {t:'success',i:'✅',title:'Milestone Payment Settled',body:'LN payment 0.025 BTC confirmed. Port Arrival milestone — CF-20250101.',time:'8m ago'},
+    {t:'info',   i:'📡',title:'Vessel Position Update',body:'MV Pacific Harmony — 31.2°N, 142.8°E. Speed 14.2 kn. On schedule.',time:'15m ago'},
+    {t:'danger', i:'🚨',title:'Route Deviation Detected',body:'Shipment CF-20241229-B2M deviating from approved corridor. AI investigating.',time:'32m ago'},
+  ];
+  list.innerHTML = alerts.map(a=>`<div class="al-item ${a.t}"><div class="al-icon">${a.i}</div><div><div class="al-title">${a.title}</div><div class="al-body">${a.body}</div><div class="al-time">${a.time}</div></div></div>`).join('');
+}
+
+// ─── CONTRACTS ────────────────────────────────────────────
+async function loadContracts() {
+  const st = document.getElementById('cf-status')?.value || '';
+  const data = await api('/api/contracts?limit=50' + (st ? '&status=' + st : ''));
+  if (data) { contracts = data; renderCTable(data, 'contracts-body', false); }
+}
+
+function renderCTable(data, tbodyId, compact) {
+  const tb = document.getElementById(tbodyId);
+  if (!tb) return;
+  const cols = compact ? 7 : 10;
+  if (!data.length) { tb.innerHTML = `<tr><td colspan="${cols}" class="empty"><div class="ei">📦</div><div class="em">NO CONTRACTS FOUND</div></td></tr>`; return; }
+  tb.innerHTML = data.map(c => `<tr onclick="openModal('${c.id}')">
+    <td><span class="cid">${c.contract_number}</span></td>
+    ${!compact ? `<td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px">${c.title}</td>` : ''}
+    <td style="font-size:12px">${(c.origin||'').split(',')[0]} → ${(c.destination||'').split(',')[0]}</td>
+    ${!compact ? `<td><span class="badge b-btc">${(c.transport_mode||'').toUpperCase()}</span></td>` : ''}
+    <td style="font-family:var(--font-mono);font-size:12px">${fmtUSD(c.cargo_value_usd)}</td>
+    ${!compact ? `<td><span class="badge ${c.payment_method==='lightning'?'b-ln':'b-btc'}">${(c.payment_method||'').toUpperCase()}</span></td>` : ''}
+    <td>${statusBadge(c.status)}</td>
+    <td>${riskBar(c.risk_level, c.risk_score)}</td>
+    <td style="min-width:120px">${progBar(c.progress_pct||0)}</td>
+    ${!compact ? `<td style="font-family:var(--font-mono);font-size:10px;color:var(--text-secondary)">${fmtDate(c.created_at)}</td>` : ''}
+  </tr>`).join('');
+}
+
+function openModal(id) {
+  const c = contracts.find(x => x.id === id);
+  if (!c) return;
+  document.getElementById('modal-title').textContent = c.contract_number;
+  document.getElementById('modal').classList.add('open');
+
+  const msHtml = (c.milestones||[]).map(m => `<div class="tl-item">
+    <div class="ms-dot s-${m.status==='complete'?'complete':m.status==='in_progress'?'progress':m.status==='awaiting_approval'?'awaiting':'pending'}">${m.status==='complete'?'✓':m.sequence}</div>
+    <div class="ms-body">
+      <div class="ms-title">${m.title}</div>
+      <div class="ms-meta">${m.location||''}${m.estimated_date?' · ETA: '+fmtDate(m.estimated_date):''}</div>
+      <div class="ms-pay">⚡ ${m.payment_pct}% = ${fmtSats(m.payment_amount_btc)}</div>
+    </div>
+    ${statusBadge(m.status)}
+  </div>`).join('');
+
+  const recs = c.ai_recommendations || [];
+  const recsHtml = recs.slice(0,3).map(r=>`<div class="ai-item">
+    <div class="ai-bar ${r.priority}"></div>
+    <div><div class="ai-title">${r.title}</div><div class="ai-body">${r.action}</div><div class="ai-impact">→ ${r.impact}</div></div>
+  </div>`).join('');
+
+  document.getElementById('modal-body').innerHTML = `
+    <div class="mgrid" style="margin-bottom:20px">
+      <div>
+        <div class="fg"><div class="fl">TITLE</div><div class="fv">${c.title}</div></div>
+        <div class="fg"><div class="fl">STATUS</div>${statusBadge(c.status)}</div>
+        <div class="fg"><div class="fl">ROUTE</div><div class="fv">${c.origin} → ${c.destination}</div></div>
+        <div class="fg"><div class="fl">CARGO</div><div class="fv">${c.cargo_description||'—'}</div></div>
+        <div class="fg"><div class="fl">INCOTERMS</div><div class="fv">${c.incoterms||'—'}</div></div>
+        <div class="fg"><div class="fl">TRANSPORT</div><div class="fv">${(c.transport_mode||'').toUpperCase()}</div></div>
+      </div>
+      <div>
+        <div class="fg"><div class="fl">VALUE (USD)</div><div class="fv accent">${fmtUSD(c.cargo_value_usd)}</div></div>
+        <div class="fg"><div class="fl">PAYMENT METHOD</div><div class="fv">${(c.payment_method||'').toUpperCase()}</div></div>
+        <div class="fg"><div class="fl">RISK ASSESSMENT</div>${riskBar(c.risk_level,c.risk_score)}</div>
+        <div class="fg"><div class="fl">SIGNATURES</div><div class="fv mono">${c.collected_signatures}/${c.required_signatures} collected</div></div>
+        <div class="fg"><div class="fl">AI SUMMARY</div><div class="fv" style="font-size:12px;color:var(--text-secondary);line-height:1.5">${c.ai_summary||'—'}</div></div>
+      </div>
+    </div>
+    ${c.contract_hash ? `<div class="fg" style="margin-bottom:16px"><div class="fl">CONTRACT HASH (SHA-256)</div><div class="hash">${c.contract_hash}</div></div>` : ''}
+    ${c.escrow_address ? `<div class="fg" style="margin-bottom:16px"><div class="fl">MULTISIG ESCROW ADDRESS</div><div class="hash">${c.escrow_address}</div></div>` : ''}
+    <div style="margin-bottom:20px">
+      <div style="font-family:var(--font-mono);font-size:11px;color:var(--cyan);letter-spacing:.1em;margin-bottom:10px">PROGRESS — ${c.progress_pct||0}%</div>
+      ${progBar(c.progress_pct||0)}
+    </div>
+    <div style="margin-bottom:20px">
+      <div style="font-family:var(--font-mono);font-size:11px;color:var(--cyan);letter-spacing:.1em;margin-bottom:12px">MILESTONES</div>
+      <div class="tl">${msHtml||'<div class="empty" style="padding:20px"><div class="em">NO MILESTONES</div></div>'}</div>
+    </div>
+    ${recsHtml ? `<div class="ai-hd" style="border-radius:4px 4px 0 0"><div class="ai-badge">AI RECOMMENDATIONS</div></div>
+    <div style="border:1px solid var(--border);border-top:none;border-radius:0 0 4px 4px">${recsHtml}</div>` : ''}`;
+}
+
+function closeModal() { document.getElementById('modal')?.classList.remove('open'); }
+
+// ─── TRACKING ─────────────────────────────────────────────
+function loadTracking() {
+  const canvas = document.getElementById('world-map');
+  if (!canvas) return;
+  canvas.width = canvas.parentElement.offsetWidth;
+  canvas.height = 320;
+  drawMap(canvas.getContext('2d'), canvas.width, canvas.height);
+}
+
+function drawMap(ctx, w, h) {
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle='#080b12'; ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='rgba(0,212,255,.06)'; ctx.lineWidth=.5;
+  for(let x=0;x<w;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}
+  for(let y=0;y<h;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
+
+  function ll(lat,lon) { return [(lon+180)/360*w, (90-lat)/180*h]; }
+
+  const ports = [
+    {n:'Shanghai',lat:31.2,lon:121.5,c:'#f7931a'},{n:'Rotterdam',lat:51.9,lon:4.5,c:'#f7931a'},
+    {n:'Singapore',lat:1.3,lon:103.8,c:'#00d4ff'},{n:'Los Angeles',lat:33.7,lon:-118.2,c:'#00d4ff'},
+    {n:'Dubai',lat:25.2,lon:55.3,c:'#f7931a'},{n:'Hamburg',lat:53.5,lon:10.0,c:'#00ff88'},
+    {n:'Mumbai',lat:19.0,lon:72.9,c:'#8b5cf6'},{n:'New York',lat:40.7,lon:-74.0,c:'#00ff88'},
+    {n:'Tokyo',lat:35.6,lon:139.7,c:'#ffe600'},{n:'Busan',lat:35.1,lon:129.0,c:'#ffe600'},
+  ];
+  const pm = Object.fromEntries(ports.map(p=>[p.n,p]));
+  const routes = [['Shanghai','Rotterdam'],['Singapore','Los Angeles'],['Dubai','Hamburg'],['Shanghai','Los Angeles'],['Mumbai','New York']];
+
+  ctx.setLineDash([4,4]); ctx.lineWidth=1;
+  routes.forEach(([a,b]) => {
+    const pa=pm[a],pb=pm[b]; if(!pa||!pb) return;
+    const [ax,ay]=ll(pa.lat,pa.lon), [bx,by]=ll(pb.lat,pb.lon);
+    const g=ctx.createLinearGradient(ax,ay,bx,by);
+    g.addColorStop(0,'rgba(0,212,255,.5)'); g.addColorStop(1,'rgba(247,147,26,.5)');
+    ctx.strokeStyle=g; ctx.beginPath(); ctx.moveTo(ax,ay);
+    ctx.quadraticCurveTo((ax+bx)/2, Math.min(ay,by)-35, bx, by); ctx.stroke();
+  });
+  ctx.setLineDash([]);
+
+  ports.forEach(p => {
+    const [x,y]=ll(p.lat,p.lon);
+    ctx.beginPath(); ctx.arc(x,y,5,0,Math.PI*2); ctx.fillStyle=p.c; ctx.fill();
+    ctx.beginPath(); ctx.arc(x,y,9,0,Math.PI*2); ctx.strokeStyle=p.c+'55'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle='#e8eaf0'; ctx.font='10px Share Tech Mono'; ctx.fillText(p.n,x+11,y+4);
+  });
+
+  const now = Date.now();
+  routes.forEach(([a,b],i) => {
+    const pa=pm[a],pb=pm[b]; if(!pa||!pb) return;
+    const t=((now/9000+i*.2)%1);
+    const [ax,ay]=ll(pa.lat,pa.lon),[bx,by]=ll(pb.lat,pb.lon);
+    const mx=(ax+bx)/2,my=Math.min(ay,by)-35;
+    const x=(1-t)*(1-t)*ax+2*(1-t)*t*mx+t*t*bx;
+    const y2=(1-t)*(1-t)*ay+2*(1-t)*t*my+t*t*by;
+    ctx.beginPath(); ctx.arc(x,y2,4,0,Math.PI*2); ctx.fillStyle='#fff'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x,y2,7,0,Math.PI*2); ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.lineWidth=1; ctx.stroke();
+  });
+  requestAnimationFrame(() => drawMap(ctx,w,h));
+}
+
+// ─── PAYMENTS ─────────────────────────────────────────────
+async function loadPayments() {
+  const status = await api('/api/contracts/blockchain/status');
+  if (status) {
+    const ln=status.lightning, btc=status.bitcoin;
+    set('ln-status', ln?.synced_to_chain ? '⚡ ONLINE' : 'SYNCING');
+    set('ln-ch', (ln?.num_active_channels||0) + ' active channels');
+    set('block-h', (btc?.blocks||0).toLocaleString());
+    set('ln-pubkey', ln?.pubkey||'—');
+    set('ln-alias', ln?.alias||'—');
+    set('ln-chcount', ln?.num_active_channels||'—');
+    set('ln-peers', ln?.num_peers||'—');
+  }
+  const pay = await api('/api/analytics/payment-flow?days=14');
+  if (pay?.data) mkLine('ch-settle', pay.data.map(d=>d.date.slice(5)), pay.data.map(d=>d.amount_sats/1e8), '#f7931a');
+
+  const hist = document.getElementById('pay-history');
+  if (hist) {
+    const payments = [
+      {m:'lightning',s:2500000,u:1625,desc:'Milestone: Port Departure',c:'CF-20250102-A4X',t:'2m ago'},
+      {m:'bitcoin',  s:15000000,u:9750,desc:'Milestone: Final Delivery',c:'CF-20250101-R7K',t:'1h ago'},
+      {m:'lightning',s:800000,u:520,desc:'Milestone: Cargo Pickup',c:'CF-20250102-F9P',t:'3h ago'},
+      {m:'bitcoin',  s:42000000,u:27300,desc:'Contract Activation Escrow',c:'CF-20241229-B2M',t:'1d ago'},
+      {m:'lightning',s:1200000,u:780,desc:'Milestone: Customs Cleared',c:'CF-20241228-X1R',t:'2d ago'},
+    ];
+    hist.innerHTML = payments.map(p=>`<div class="pay-item">
+      <div class="pay-icon ${p.m}">${p.m==='lightning'?'⚡':'₿'}</div>
+      <div class="pay-desc"><div class="pr">${p.desc}</div><div class="sc">${p.c} · ${p.t}</div></div>
+      <div class="pay-amt"><div class="sats">${fmtSats(p.s)}</div><div class="usd">≈ ${fmtUSD(p.u)}</div></div>
+      <span class="badge b-complete" style="margin-left:8px">✓</span>
+    </div>`).join('');
+  }
+}
+
+// ─── ANALYTICS ────────────────────────────────────────────
+async function loadAnalytics() {
+  const [vol, routes] = await Promise.all([api('/api/analytics/shipment-volume?days=60'), api('/api/analytics/route-performance')]);
+  if (vol?.data) {
+    mkLine('ch-vol2', vol.data.map(x=>x.date.slice(5)), vol.data.map(x=>x.count), '#00d4ff');
+    const fc = vol.data.slice(-30).map((x,i) => Math.round(x.count*(1+i*.01+Math.random()*.12)));
+    mkLine('ch-forecast', vol.data.slice(-30).map(x=>x.date.slice(5)), fc, '#00ff88');
+  }
+  if (routes?.routes) {
+    const tb = document.getElementById('route-body');
+    if (tb) tb.innerHTML = routes.routes.map(r=>`<tr>
+      <td>${r.route}</td>
+      <td style="font-family:var(--font-mono)">${r.volume}</td>
+      <td style="font-family:var(--font-mono);color:${r.avg_delay_hours>24?'var(--red)':r.avg_delay_hours>12?'var(--yellow)':'var(--green)'}">${r.avg_delay_hours}h</td>
+      <td style="font-family:var(--font-mono)">${r.on_time_pct}%</td>
+      <td style="min-width:140px">${progBar(r.on_time_pct)}</td>
+    </tr>`).join('');
+  }
+}
+
+// ─── AI ENGINE ────────────────────────────────────────────
+function loadAI() {
+  const list = document.getElementById('ai-insights');
+  if (!list) return;
+  const insights = [
+    {p:'high',cat:'RISK',title:'South China Sea Weather Advisory',action:'Typhoon pattern forming SE of Philippines. Recommend rerouting 3 active sea shipments via Korea Strait. Estimated delay savings: 2–4 days vs potential 8–12 day disruption.',impact:'Prevents $240K in potential delays'},
+    {p:'medium',cat:'CAPACITY',title:'Pre-book Rotterdam Capacity — Q1 Surge',action:'Port data indicates 23% volume increase early Q1. Pre-book berths and warehousing 3 weeks ahead for preferential rates.',impact:'Save $15–$40K per shipment'},
+    {p:'low',cat:'PAYMENT',title:'Enable Batch Lightning Settlements',action:'5 pending milestone payments under 50K sats each. Enable batching to reduce network fees by 60–70%.',impact:'Save ~$120 in LN routing fees'},
+    {p:'medium',cat:'ROUTE',title:'Rail Alternative for EU-China Lane',action:'New China-Europe rail capacity via Khorgos Hub. 18-day transit vs 30-day sea at comparable cost. Suitable for time-sensitive, medium-weight cargo.',impact:'12 days faster delivery'},
+  ];
+  list.innerHTML = insights.map(i=>`<div class="ai-item">
+    <div class="ai-bar ${i.p}"></div>
+    <div style="flex:1">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <span style="font-family:var(--font-mono);font-size:9px;color:var(--text-muted);letter-spacing:.1em">${i.cat}</span>
+        <span class="badge ${i.p==='high'?'b-disputed':i.p==='medium'?'b-transit':'b-complete'}" style="font-size:9px">${i.p.toUpperCase()}</span>
+      </div>
+      <div class="ai-title">${i.title}</div>
+      <div class="ai-body">${i.action}</div>
+      <div class="ai-impact">→ ${i.impact}</div>
+    </div>
+  </div>`).join('');
+}
+
+async function runRisk() {
+  const el = document.getElementById('risk-out');
+  el.style.display='block'; el.innerHTML='<div style="text-align:center;padding:20px"><div class="spinner"></div></div>';
+  const payload = {
+    origin:document.getElementById('ai-org').value,
+    destination:document.getElementById('ai-dst').value,
+    transport_mode:document.getElementById('ai-mode').value,
+    cargo_value_usd:parseFloat(document.getElementById('ai-val').value||0),
+    cargo_description:document.getElementById('ai-cargo').value,
+  };
+  const r = await api('/api/contracts/ai/risk-analysis', {method:'POST',body:JSON.stringify(payload)});
+  if (!r) { el.innerHTML='<div style="color:var(--red);font-family:var(--font-mono);font-size:12px">API ERROR — check server</div>'; return; }
+  const rc = {low:'var(--green)',medium:'var(--yellow)',high:'var(--btc)',critical:'var(--red)'}[r.risk_level]||'var(--text-secondary)';
+  el.innerHTML = `<div style="background:var(--bg-deep);border:1px solid var(--border);border-radius:4px;padding:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-secondary)">RISK ASSESSMENT</span>
+      <span style="font-family:var(--font-head);font-size:22px;color:${rc}">${Math.round((r.risk_score||0)*100)}/100</span>
+    </div>
+    <div style="margin-bottom:10px">${riskBar(r.risk_level,r.risk_score)}</div>
+    <div style="font-size:12px;color:var(--text-secondary);line-height:1.6;margin-bottom:12px">${r.summary||''}</div>
+    <div style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted);margin-bottom:8px">RISK FACTORS</div>
+    ${(r.risk_factors||[]).map(f=>`<div style="padding:8px 0;border-bottom:1px solid rgba(28,38,64,.4)">
+      <div style="display:flex;justify-content:space-between;margin-bottom:3px">
+        <span style="font-size:12px;font-weight:600">${f.factor}</span>
+        <span class="badge ${f.severity==='high'?'b-disputed':f.severity==='medium'?'b-transit':'b-complete'}" style="font-size:9px">${f.severity}</span>
+      </div>
+      <div style="font-size:11px;color:var(--text-secondary)">${f.description}</div>
+      <div style="font-size:11px;color:var(--green);margin-top:2px">→ ${f.mitigation}</div>
+    </div>`).join('')}
+    <div style="margin-top:12px;font-family:var(--font-mono);font-size:10px;color:var(--text-muted)">
+      PREDICTED DELAY: <span style="color:var(--btc)">${r.predicted_delay_hours}h</span> &nbsp;·&nbsp;
+      CONFIDENCE: <span style="color:var(--cyan)">${Math.round((r.confidence||0)*100)}%</span>
+    </div>
+  </div>`;
+}
+
+async function runRoute() {
+  const el = document.getElementById('route-out');
+  el.style.display='block'; el.innerHTML='<div style="text-align:center;padding:20px"><div class="spinner"></div></div>';
+  const payload = {
+    origin:document.getElementById('ro-org').value,
+    destination:document.getElementById('ro-dst').value,
+    transport_mode:document.getElementById('ro-mode').value,
+    priority:document.getElementById('ro-pri').value,
+    cargo_type:document.getElementById('ro-cargo').value,
+  };
+  const r = await api('/api/contracts/ai/optimize-route', {method:'POST',body:JSON.stringify(payload)});
+  if (!r) { el.innerHTML='<div style="color:var(--red);font-family:var(--font-mono);font-size:12px">API ERROR</div>'; return; }
+  const pr = r.primary_route||{}, wps = pr.waypoints||[];
+  el.innerHTML = `<div style="background:var(--bg-deep);border:1px solid var(--border);border-radius:4px;padding:16px">
+    <div style="font-family:var(--font-mono);font-size:10px;color:var(--cyan);letter-spacing:.1em;margin-bottom:12px">OPTIMAL ROUTE</div>
+    <div class="tl">
+      ${wps.map((wp,i)=>`<div class="tl-item">
+        <div class="ms-dot ${i===0?'s-complete':i===wps.length-1?'s-awaiting':'s-progress'}">${i+1}</div>
+        <div class="ms-body">
+          <div class="ms-title">${wp.location}</div>
+          <div class="ms-meta">${(wp.type||'').toUpperCase()} · +${wp.est_hours}h${wp.notes?' · '+wp.notes:''}</div>
+        </div>
+      </div>`).join('')}
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+      <div><div style="font-family:var(--font-mono);font-size:9px;color:var(--text-muted)">DISTANCE</div><div style="font-size:16px;color:var(--cyan)">${(pr.total_distance_km||0).toLocaleString()} km</div></div>
+      <div><div style="font-family:var(--font-mono);font-size:9px;color:var(--text-muted)">DURATION</div><div style="font-size:16px;color:var(--cyan)">${Math.round(pr.total_duration_hours||0)}h</div></div>
+      <div><div style="font-family:var(--font-mono);font-size:9px;color:var(--text-muted)">EST. COST</div><div style="font-size:16px;color:var(--btc)">${fmtUSD(pr.estimated_cost_usd)}</div></div>
+      <div><div style="font-family:var(--font-mono);font-size:9px;color:var(--text-muted)">CO₂</div><div style="font-size:16px;color:var(--green)">${(pr.co2_kg||0).toLocaleString()} kg</div></div>
+    </div>
+    ${r.recommendation?`<div style="margin-top:10px;font-size:12px;color:var(--text-secondary);padding-top:10px;border-top:1px solid var(--border)">${r.recommendation}</div>`:''}
+  </div>`;
+}
+
+// ─── NEW CONTRACT ─────────────────────────────────────────
+const MS_DEFAULTS = [
+  {title:'Cargo Pickup & QC Inspection',pct:10,loc:'Origin Warehouse',ev:true},
+  {title:'Port / Terminal Departure',   pct:20,loc:'Origin Port'},
+  {title:'Mid-Journey Checkpoint',      pct:20,loc:'Transit Hub'},
+  {title:'Destination Port Arrival',    pct:30,loc:'Destination Port'},
+  {title:'Customs Clearance',           pct:10,loc:'Customs Office'},
+  {title:'Final Delivery',              pct:10,loc:"Buyer's Warehouse",ev:true},
+];
+
+function initNC() {
+  msCount = 0;
+  const list = document.getElementById('ms-list');
+  if (list) { list.innerHTML=''; MS_DEFAULTS.forEach(m => addMS(m)); }
+  updateMSTotal();
+}
+
+function addMS(data = {}) {
+  msCount++;
+  const id = msCount;
+  const list = document.getElementById('ms-list');
+  if (!list) return;
+  const d = document.createElement('div');
+  d.id = `ms-${id}`;
+  d.style.cssText = 'background:var(--bg-deep);border:1px solid var(--border);border-radius:4px;padding:14px;margin-bottom:10px';
+  d.innerHTML = `<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+    <div style="font-family:var(--font-mono);font-size:11px;color:var(--cyan);min-width:32px">MS${String(id).padStart(2,'0')}</div>
+    <input type="text" placeholder="Milestone title" value="${data.title||''}" id="ms-t-${id}" style="flex:1"/>
+    <input type="number" placeholder="%" value="${data.pct||0}" min="0" max="100" id="ms-p-${id}" style="width:60px;text-align:center" onchange="updateMSTotal()"/>
+    <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-secondary)">%</span>
+    <button onclick="document.getElementById('ms-${id}').remove();updateMSTotal()" class="btn btn-danger btn-sm" style="padding:4px 8px">✕</button>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end">
+    <div class="form-group"><label>LOCATION</label><input type="text" placeholder="Port / Hub / Warehouse" value="${data.loc||''}" id="ms-l-${id}"/></div>
+    <div class="form-group"><label>ESTIMATED DATE</label><input type="datetime-local" id="ms-d-${id}"/></div>
+    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;padding-bottom:10px;color:var(--text-secondary);font-size:12px;white-space:nowrap">
+      <input type="checkbox" id="ms-e-${id}" ${data.ev?'checked':''}/> EVIDENCE REQ.
+    </label>
+  </div>`;
+  list.appendChild(d);
+  updateMSTotal();
+}
+
+function updateMSTotal() {
+  let total = 0;
+  for (let i = 1; i <= msCount; i++) {
+    const el = document.getElementById(`ms-p-${i}`);
+    if (el) total += parseFloat(el.value||0);
+  }
+  const tt = document.getElementById('ms-total');
+  if (tt) {
+    const ok = Math.abs(total-100) < 0.1;
+    tt.textContent = `Total: ${total}%`;
+    tt.style.color = ok ? 'var(--green)' : total > 100 ? 'var(--red)' : 'var(--yellow)';
+  }
+}
+
+async function submitContract() {
+  const title = document.getElementById('nc-title')?.value?.trim();
+  const origin = document.getElementById('nc-org')?.value?.trim();
+  const dest = document.getElementById('nc-dst')?.value?.trim();
+  if (!title || !origin || !dest) { alert('Title, Origin, and Destination are required.'); return; }
+
+  const milestones = [];
+  for (let i = 1; i <= msCount; i++) {
+    const el = document.getElementById(`ms-${i}`);
+    if (!el) continue;
+    const t = document.getElementById(`ms-t-${i}`)?.value;
+    if (!t) continue;
+    milestones.push({
+      title: t,
+      payment_pct: parseFloat(document.getElementById(`ms-p-${i}`)?.value||0),
+      location: document.getElementById(`ms-l-${i}`)?.value||'',
+      estimated_date: (() => { const v = document.getElementById(`ms-d-${i}`)?.value; return v ? new Date(v).toISOString() : null; })(),
+      evidence_required: document.getElementById(`ms-e-${i}`)?.checked||false,
+    });
+  }
+
+  const payload = {
+    title, origin, destination:dest,
+    transport_mode: document.getElementById('nc-mode')?.value||'multimodal',
+    cargo_description: document.getElementById('nc-cargo')?.value||'',
+    cargo_weight_kg: parseFloat(document.getElementById('nc-wt')?.value||0)||null,
+    cargo_value_usd: parseFloat(document.getElementById('nc-val')?.value||0)||null,
+    payment_method: document.getElementById('nc-pay')?.value||'lightning',
+    estimated_departure: (() => { const v=document.getElementById('nc-dep')?.value; return v?new Date(v).toISOString():null; })(),
+    estimated_arrival: (() => { const v=document.getElementById('nc-arr')?.value; return v?new Date(v).toISOString():null; })(),
+    incoterms: document.getElementById('nc-inc')?.value||null,
+    milestones, parties: [], conditions: [],
+  };
+
+  const btn = document.getElementById('submit-btn');
+  if (btn) { btn.disabled=true; btn.textContent='⏳ DEPLOYING…'; }
+
+  // Auto-login as demo user
+  let token = localStorage.getItem('cf_token');
+  if (!token) {
+    try {
+      const lr = await fetch('/api/auth/token', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'username=alice@chainflow.io&password=demo1234!'});
+      if (lr.ok) { const ld=await lr.json(); token=ld.access_token; localStorage.setItem('cf_token',token); }
+    } catch(e){}
+  }
+
+  try {
+    const r = await fetch('/api/contracts', {
+      method:'POST',
+      headers:{'Content-Type':'application/json',...(token?{'Authorization':'Bearer '+token}:{})},
+      body:JSON.stringify(payload),
+    });
+    const result = await r.json();
+    if (result?.id) {
+      alert(`✅ Contract ${result.contract_number} deployed!\n\nHash: ${result.contract_hash?.slice(0,32)}…\nRisk: ${(result.risk_level||'').toUpperCase()}\n\nAI: ${(result.ai_summary||'').slice(0,100)}…`);
+      show('contracts');
+    } else {
+      alert('Deployment failed: ' + JSON.stringify(result).slice(0,200));
+    }
+  } catch(e) {
+    alert('Error: ' + e.message);
+  } finally {
+    if (btn) { btn.disabled=false; btn.textContent='🔗 DEPLOY CONTRACT'; }
+  }
+}
+
+// ─── UTILS ────────────────────────────────────────────────
+function set(id, val) { const el=document.getElementById(id); if(el) el.textContent=val; }
+
+function updateClock() {
+  const el = document.getElementById('tk-time');
+  if (el) el.textContent = new Date().toUTCString().slice(17,25) + ' UTC';
+}
+
+// ─── INIT ─────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  initWS();
+  loadDash();
+  setInterval(updateClock, 1000);
+  updateClock();
+  document.getElementById('modal')?.addEventListener('click', function(e) { if(e.target===this) closeModal(); });
+  setInterval(() => {
+    if (document.getElementById('pg-dashboard')?.classList.contains('active')) loadDash();
+  }, 30000);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>CHAINFLOW — Decentralized Logistics Network</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.2/chart.umd.min.js"></script>
+<style>
+/* ─── DESIGN TOKENS ─────────────────────────────────────────────────────── */
+:root {
+  --bg:       #060608;
+  --bg1:      #0d0d12;
+  --bg2:      #12121a;
+  --bg3:      #1a1a26;
+  --border:   #1e1e2e;
+  --border2:  #2a2a3e;
+  --text:     #e8e8f0;
+  --muted:    #6b6b8a;
+  --dim:      #3a3a52;
+  --btc:      #f7931a;
+  --btc2:     #ffb347;
+  --cyan:     #00d4ff;
+  --cyan2:    #00f5ff;
+  --green:    #00e676;
+  --red:      #ff3d5a;
+  --yellow:   #ffe566;
+  --purple:   #a855f7;
+  --font-ui:  'Syne', sans-serif;
+  --font-mono:'JetBrains Mono', monospace;
+  --r:        6px;
+  --r2:       12px;
+}
+
+/* ─── RESET ──────────────────────────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{height:100%;scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-ui);
+  font-size:14px;
+  line-height:1.5;
+  height:100%;
+  overflow:hidden;
+}
+
+/* ─── SCROLLBAR ──────────────────────────────────────────────────────────── */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+
+/* ─── LAYOUT ─────────────────────────────────────────────────────────────── */
+#app{display:flex;height:100vh;overflow:hidden}
+
+/* ─── SIDEBAR ────────────────────────────────────────────────────────────── */
+.sidebar{
+  width:220px;min-width:220px;
+  background:var(--bg1);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  padding:0;
+  z-index:100;
+}
+.sidebar-logo{
+  padding:20px 20px 16px;
+  border-bottom:1px solid var(--border);
+}
+.logo-mark{
+  font-family:var(--font-ui);
+  font-weight:800;font-size:18px;
+  letter-spacing:.08em;
+  color:var(--btc);
+  text-transform:uppercase;
+  display:flex;align-items:center;gap:8px;
+}
+.logo-mark .chain-icon{
+  width:28px;height:28px;
+  background:linear-gradient(135deg,var(--btc),var(--btc2));
+  border-radius:6px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;
+}
+.logo-sub{font-size:9px;color:var(--muted);letter-spacing:.18em;text-transform:uppercase;margin-top:2px}
+
+.nav{flex:1;padding:12px 0;overflow-y:auto}
+.nav-section{padding:8px 16px 4px;font-size:9px;letter-spacing:.16em;color:var(--dim);text-transform:uppercase;font-family:var(--font-mono)}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 20px;
+  cursor:pointer;
+  color:var(--muted);
+  font-size:13px;font-weight:600;
+  letter-spacing:.02em;
+  transition:all .15s ease;
+  border-left:2px solid transparent;
+  position:relative;
+}
+.nav-item:hover{color:var(--text);background:var(--bg2)}
+.nav-item.active{
+  color:var(--btc);
+  background:rgba(247,147,26,.06);
+  border-left-color:var(--btc);
+}
+.nav-item .icon{font-size:16px;width:20px;text-align:center}
+.nav-item .badge{
+  margin-left:auto;
+  background:var(--red);
+  color:#fff;font-size:9px;
+  padding:1px 5px;border-radius:99px;
+  font-family:var(--font-mono);font-weight:700;
+}
+.nav-item .badge.ok{background:var(--green);color:var(--bg)}
+.nav-item .badge.warn{background:var(--yellow);color:var(--bg)}
+
+.sidebar-footer{
+  padding:14px 16px;
+  border-top:1px solid var(--border);
+  font-family:var(--font-mono);font-size:10px;
+  color:var(--muted);
+}
+.conn-dot{
+  display:inline-block;width:7px;height:7px;
+  border-radius:50%;background:var(--green);
+  margin-right:6px;animation:pulse 2s infinite;
+}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ─── MAIN CONTENT ───────────────────────────────────────────────────────── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+
+/* ─── TOPBAR ──────────────────────────────────────────────────────────────── */
+.topbar{
+  height:56px;min-height:56px;
+  background:var(--bg1);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;
+  padding:0 24px;gap:16px;
+}
+.topbar-title{
+  font-size:15px;font-weight:700;
+  letter-spacing:.04em;
+  flex:1;
+}
+.topbar-pills{display:flex;gap:8px}
+.pill{
+  padding:4px 12px;
+  border:1px solid var(--border2);
+  border-radius:99px;
+  font-family:var(--font-mono);font-size:11px;
+  color:var(--muted);
+  display:flex;align-items:center;gap:5px;
+}
+.pill .val{color:var(--text);font-weight:700}
+.pill.btc-pill .val{color:var(--btc)}
+.pill.ln-pill .val{color:var(--cyan)}
+.pill.blk-pill .val{color:var(--purple)}
+
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:7px 16px;
+  border-radius:var(--r);
+  font-family:var(--font-ui);font-size:12px;font-weight:700;
+  letter-spacing:.04em;
+  cursor:pointer;border:none;
+  transition:all .15s ease;
+  text-transform:uppercase;
+}
+.btn-primary{background:var(--btc);color:var(--bg)}
+.btn-primary:hover{background:var(--btc2)}
+.btn-ghost{background:transparent;border:1px solid var(--border2);color:var(--muted)}
+.btn-ghost:hover{border-color:var(--btc);color:var(--btc)}
+.btn-danger{background:rgba(255,61,90,.15);border:1px solid var(--red);color:var(--red)}
+.btn-danger:hover{background:var(--red);color:#fff}
+.btn-cyan{background:rgba(0,212,255,.12);border:1px solid var(--cyan);color:var(--cyan)}
+.btn-cyan:hover{background:var(--cyan);color:var(--bg)}
+.btn-sm{padding:4px 10px;font-size:11px}
+
+/* ─── PAGE AREA ──────────────────────────────────────────────────────────── */
+.page{flex:1;overflow-y:auto;padding:20px 24px;display:none}
+.page.active{display:block}
+
+/* ─── KPI STRIP ──────────────────────────────────────────────────────────── */
+.kpi-strip{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:12px;margin-bottom:20px;
+}
+.kpi{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:var(--r2);
+  padding:16px 18px;
+  position:relative;overflow:hidden;
+  transition:border-color .2s;
+}
+.kpi:hover{border-color:var(--border2)}
+.kpi::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+}
+.kpi.btc::before{background:linear-gradient(90deg,var(--btc),transparent)}
+.kpi.cyan::before{background:linear-gradient(90deg,var(--cyan),transparent)}
+.kpi.green::before{background:linear-gradient(90deg,var(--green),transparent)}
+.kpi.purple::before{background:linear-gradient(90deg,var(--purple),transparent)}
+.kpi-label{font-size:10px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;font-family:var(--font-mono);margin-bottom:6px}
+.kpi-value{font-family:var(--font-mono);font-size:22px;font-weight:700;line-height:1}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:5px;font-family:var(--font-mono)}
+.kpi-sub .up{color:var(--green)}
+.kpi-sub .dn{color:var(--red)}
+
+/* ─── GRID LAYOUT ────────────────────────────────────────────────────────── */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+.grid-65{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;margin-bottom:16px}
+
+/* ─── CARD ───────────────────────────────────────────────────────────────── */
+.card{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:var(--r2);
+  overflow:hidden;
+}
+.card-head{
+  display:flex;align-items:center;
+  padding:12px 16px;
+  border-bottom:1px solid var(--border);
+  gap:8px;
+}
+.card-head h3{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;flex:1}
+.card-body{padding:14px 16px}
+.card-scroll{padding:0;max-height:320px;overflow-y:auto}
+
+/* ─── TABLE ──────────────────────────────────────────────────────────────── */
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{
+  padding:8px 12px;
+  text-align:left;font-size:9px;
+  letter-spacing:.12em;text-transform:uppercase;
+  color:var(--muted);font-family:var(--font-mono);
+  border-bottom:1px solid var(--border);
+  white-space:nowrap;
+}
+.tbl td{
+  padding:10px 12px;
+  border-bottom:1px solid var(--border);
+  font-size:12px;vertical-align:middle;
+}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:rgba(255,255,255,.02);cursor:pointer}
+.tbl td.mono{font-family:var(--font-mono)}
+
+/* ─── BADGES ─────────────────────────────────────────────────────────────── */
+.badge{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:2px 8px;border-radius:99px;
+  font-family:var(--font-mono);font-size:10px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;
+}
+.badge-active{background:rgba(0,230,118,.12);color:var(--green);border:1px solid rgba(0,230,118,.25)}
+.badge-pending{background:rgba(255,229,102,.10);color:var(--yellow);border:1px solid rgba(255,229,102,.25)}
+.badge-executed{background:rgba(0,212,255,.10);color:var(--cyan);border:1px solid rgba(0,212,255,.25)}
+.badge-breached{background:rgba(255,61,90,.12);color:var(--red);border:1px solid rgba(255,61,90,.25)}
+.badge-draft{background:rgba(107,107,138,.12);color:var(--muted);border:1px solid var(--border2)}
+.badge-transit{background:rgba(247,147,26,.12);color:var(--btc);border:1px solid rgba(247,147,26,.25)}
+.badge-delayed{background:rgba(255,61,90,.12);color:var(--red);border:1px solid rgba(255,61,90,.25)}
+.badge-delivered{background:rgba(0,230,118,.12);color:var(--green);border:1px solid rgba(0,230,118,.25)}
+.badge-customs{background:rgba(168,85,247,.12);color:var(--purple);border:1px solid rgba(168,85,247,.25)}
+.badge-cancelled{background:rgba(107,107,138,.10);color:var(--dim);border:1px solid var(--border)}
+
+/* ─── RISK METER ─────────────────────────────────────────────────────────── */
+.risk-bar{height:4px;border-radius:2px;background:var(--bg3);overflow:hidden;width:80px}
+.risk-fill{height:100%;border-radius:2px;transition:width .4s ease}
+.risk-low{background:var(--green)}
+.risk-med{background:var(--yellow)}
+.risk-high{background:var(--btc)}
+.risk-crit{background:var(--red)}
+
+/* ─── PROGRESS BAR ───────────────────────────────────────────────────────── */
+.progress-track{height:6px;background:var(--bg3);border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--btc),var(--btc2));border-radius:3px;transition:width .6s ease}
+
+/* ─── MILESTONE TIMELINE ─────────────────────────────────────────────────── */
+.timeline{display:flex;flex-direction:column;gap:0;padding:4px 0}
+.tl-item{display:flex;gap:14px;position:relative;padding:0 0 16px 0}
+.tl-item:last-child{padding-bottom:0}
+.tl-left{display:flex;flex-direction:column;align-items:center;width:24px;min-width:24px}
+.tl-dot{
+  width:20px;height:20px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;flex-shrink:0;
+  border:2px solid;
+  z-index:1;
+}
+.tl-dot.done{background:var(--green);border-color:var(--green);color:var(--bg)}
+.tl-dot.active{background:transparent;border-color:var(--btc);color:var(--btc);animation:ring 1.5s infinite}
+.tl-dot.pending{background:transparent;border-color:var(--border2);color:var(--muted)}
+.tl-dot.failed{background:var(--red);border-color:var(--red);color:#fff}
+@keyframes ring{0%,100%{box-shadow:0 0 0 0 rgba(247,147,26,.4)}50%{box-shadow:0 0 0 4px rgba(247,147,26,.0)}}
+.tl-line{width:1px;background:var(--border);flex:1;margin-top:4px}
+.tl-item:last-child .tl-line{display:none}
+.tl-content{flex:1}
+.tl-title{font-size:12px;font-weight:600;color:var(--text);line-height:1.3}
+.tl-meta{font-family:var(--font-mono);font-size:10px;color:var(--muted);margin-top:2px}
+.tl-pct{
+  font-family:var(--font-mono);font-size:11px;
+  color:var(--btc);font-weight:700;
+}
+
+/* ─── AI INSIGHT CARDS ───────────────────────────────────────────────────── */
+.insight-list{display:flex;flex-direction:column;gap:8px}
+.insight{
+  background:var(--bg3);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:12px 14px;
+  border-left:3px solid var(--border);
+  position:relative;
+  transition:all .2s;
+}
+.insight:hover{border-color:var(--btc);background:rgba(247,147,26,.04)}
+.insight.HIGH{border-left-color:var(--btc)}
+.insight.CRITICAL{border-left-color:var(--red)}
+.insight.MEDIUM{border-left-color:var(--yellow)}
+.insight.LOW{border-left-color:var(--green)}
+.insight-type{
+  font-family:var(--font-mono);font-size:9px;
+  letter-spacing:.12em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:4px;
+}
+.insight-title{font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px;line-height:1.3}
+.insight-body{font-size:11px;color:var(--muted);line-height:1.5}
+.insight-footer{display:flex;align-items:center;gap:8px;margin-top:8px}
+.confidence-bar{height:3px;flex:1;background:var(--border2);border-radius:2px;overflow:hidden}
+.confidence-fill{height:100%;background:var(--cyan);border-radius:2px}
+.confidence-val{font-family:var(--font-mono);font-size:9px;color:var(--muted)}
+
+/* ─── PAYMENT ROW ────────────────────────────────────────────────────────── */
+.payment-row{
+  display:flex;align-items:center;gap:12px;
+  padding:10px 0;
+  border-bottom:1px solid var(--border);
+}
+.payment-row:last-child{border-bottom:none}
+.payment-icon{
+  width:32px;height:32px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;flex-shrink:0;
+}
+.payment-icon.btc{background:rgba(247,147,26,.12)}
+.payment-icon.ln{background:rgba(0,212,255,.12)}
+.payment-info{flex:1}
+.payment-title{font-size:12px;font-weight:600}
+.payment-sub{font-family:var(--font-mono);font-size:10px;color:var(--muted)}
+.payment-amount{text-align:right}
+.payment-btc{font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--btc)}
+.payment-usd{font-family:var(--font-mono);font-size:10px;color:var(--muted)}
+
+/* ─── STAT ROW ───────────────────────────────────────────────────────────── */
+.stat-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.stat-row:last-child{border-bottom:none}
+.stat-label{font-size:11px;color:var(--muted)}
+.stat-val{font-family:var(--font-mono);font-size:12px;font-weight:700}
+
+/* ─── MODAL ──────────────────────────────────────────────────────────────── */
+.modal-bg{
+  position:fixed;inset:0;background:rgba(0,0,0,.75);
+  z-index:1000;display:none;
+  align-items:center;justify-content:center;
+  backdrop-filter:blur(4px);
+}
+.modal-bg.open{display:flex}
+.modal{
+  background:var(--bg2);
+  border:1px solid var(--border2);
+  border-radius:var(--r2);
+  width:90%;max-width:640px;
+  max-height:85vh;overflow-y:auto;
+}
+.modal-head{
+  padding:16px 20px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;
+}
+.modal-head h2{font-size:14px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;flex:1}
+.modal-close{
+  background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;
+  padding:4px 8px;border-radius:4px;transition:all .15s;
+}
+.modal-close:hover{background:var(--bg3);color:var(--text)}
+.modal-body{padding:20px}
+.modal-foot{
+  padding:14px 20px;
+  border-top:1px solid var(--border);
+  display:flex;justify-content:flex-end;gap:8px;
+}
+
+/* ─── FORM ───────────────────────────────────────────────────────────────── */
+.form-group{margin-bottom:16px}
+.form-label{
+  display:block;margin-bottom:6px;
+  font-size:10px;font-weight:700;
+  letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);font-family:var(--font-mono);
+}
+.form-input,.form-select,.form-textarea{
+  width:100%;
+  background:var(--bg3);
+  border:1px solid var(--border2);
+  border-radius:var(--r);
+  padding:9px 12px;
+  color:var(--text);
+  font-family:var(--font-mono);font-size:12px;
+  outline:none;transition:border-color .15s;
+}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--btc)}
+.form-textarea{resize:vertical;min-height:80px}
+.form-select option{background:var(--bg2)}
+.form-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* ─── TOAST ──────────────────────────────────────────────────────────────── */
+#toasts{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{
+  background:var(--bg2);
+  border:1px solid var(--border2);
+  border-left:3px solid var(--green);
+  border-radius:var(--r);
+  padding:10px 16px;
+  font-size:12px;
+  min-width:260px;max-width:380px;
+  animation:slideIn .2s ease;
+  box-shadow:0 4px 24px rgba(0,0,0,.4);
+}
+.toast.error{border-left-color:var(--red)}
+.toast.warn{border-left-color:var(--yellow)}
+.toast.info{border-left-color:var(--cyan)}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+
+/* ─── CHART CONTAINER ────────────────────────────────────────────────────── */
+.chart-wrap{position:relative;height:200px}
+.chart-wrap-sm{position:relative;height:140px}
+.chart-wrap-lg{position:relative;height:260px}
+
+/* ─── LIVE TICKER ────────────────────────────────────────────────────────── */
+.ticker{
+  display:flex;gap:24px;
+  font-family:var(--font-mono);font-size:11px;
+  color:var(--muted);padding:6px 24px;
+  background:var(--bg1);border-bottom:1px solid var(--border);
+  overflow:hidden;white-space:nowrap;
+}
+.ticker-item{display:flex;gap:6px;align-items:center}
+.ticker-item .key{color:var(--dim)}
+.ticker-item .val{color:var(--text)}
+.ticker-item .val.up{color:var(--green)}
+.ticker-item .val.dn{color:var(--red)}
+.ticker-item .val.btc{color:var(--btc)}
+
+/* ─── EMPTY STATE ────────────────────────────────────────────────────────── */
+.empty{
+  text-align:center;padding:40px 20px;
+  color:var(--muted);font-size:12px;
+  font-family:var(--font-mono);
+}
+.empty-icon{font-size:32px;margin-bottom:8px;opacity:.4}
+
+/* ─── LOADING SPINNER ────────────────────────────────────────────────────── */
+.spin{
+  width:16px;height:16px;border-radius:50%;
+  border:2px solid var(--border2);border-top-color:var(--btc);
+  animation:spin .6s linear infinite;display:inline-block;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ─── DETAIL PANEL ───────────────────────────────────────────────────────── */
+.detail-panel{
+  position:fixed;right:0;top:0;bottom:0;width:420px;
+  background:var(--bg1);border-left:1px solid var(--border);
+  z-index:500;transform:translateX(100%);
+  transition:transform .25s ease;overflow-y:auto;
+}
+.detail-panel.open{transform:none}
+.detail-head{
+  padding:20px;border-bottom:1px solid var(--border);
+  display:flex;align-items:flex-start;gap:12px;
+}
+.detail-body{padding:20px}
+.detail-close{
+  background:none;border:none;color:var(--muted);
+  font-size:20px;cursor:pointer;margin-left:auto;
+  padding:2px 6px;border-radius:4px;
+  transition:.15s;
+}
+.detail-close:hover{background:var(--bg2);color:var(--text)}
+
+/* ─── MAP PLACEHOLDER ────────────────────────────────────────────────────── */
+.map-container{
+  background:var(--bg3);
+  border-radius:var(--r);
+  height:260px;overflow:hidden;
+  position:relative;
+  border:1px solid var(--border);
+}
+.map-grid{
+  position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(30,30,46,.6) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(30,30,46,.6) 1px,transparent 1px);
+  background-size:40px 40px;
+}
+.map-label{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  font-family:var(--font-mono);font-size:11px;color:var(--muted);text-align:center;
+}
+.map-point{
+  position:absolute;width:8px;height:8px;border-radius:50%;
+  background:var(--btc);transform:translate(-50%,-50%);
+  box-shadow:0 0 0 0 rgba(247,147,26,.4);
+  animation:ping 2s infinite;
+}
+.map-point.cyan{background:var(--cyan);box-shadow:0 0 0 0 rgba(0,212,255,.4)}
+.map-point.red{background:var(--red);box-shadow:0 0 0 0 rgba(255,61,90,.4)}
+@keyframes ping{
+  0%{box-shadow:0 0 0 0 rgba(247,147,26,.4)}
+  70%{box-shadow:0 0 0 8px rgba(247,147,26,0)}
+  100%{box-shadow:0 0 0 0 rgba(247,147,26,0)}
+}
+
+/* ─── CHAIN VISUALIZATION ────────────────────────────────────────────────── */
+.chain-viz{
+  display:flex;align-items:center;gap:0;
+  padding:12px 0;overflow-x:auto;
+}
+.chain-node{
+  display:flex;flex-direction:column;align-items:center;
+  gap:4px;min-width:80px;
+}
+.chain-node-circle{
+  width:40px;height:40px;border-radius:50%;
+  background:var(--bg3);border:2px solid var(--border2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;transition:.2s;
+}
+.chain-node.done .chain-node-circle{border-color:var(--green);background:rgba(0,230,118,.1)}
+.chain-node.active .chain-node-circle{border-color:var(--btc);background:rgba(247,147,26,.1);animation:ring 1.5s infinite}
+.chain-node-label{font-size:9px;color:var(--muted);text-align:center;font-family:var(--font-mono);letter-spacing:.06em}
+.chain-connector{
+  flex:1;height:2px;background:var(--border);margin-bottom:20px;min-width:24px;
+  position:relative;
+}
+.chain-connector.done{background:var(--green)}
+.chain-connector::after{
+  content:'▶';position:absolute;right:-4px;top:-8px;
+  color:inherit;font-size:10px;
+}
+
+/* ─── WALLET DISPLAY ─────────────────────────────────────────────────────── */
+.wallet-addr{
+  font-family:var(--font-mono);font-size:10px;
+  color:var(--muted);word-break:break-all;
+  background:var(--bg3);padding:6px 10px;border-radius:4px;
+  border:1px solid var(--border);
+}
+
+/* ─── GLOW EFFECTS ───────────────────────────────────────────────────────── */
+.glow-btc{text-shadow:0 0 20px rgba(247,147,26,.6)}
+.glow-cyan{text-shadow:0 0 20px rgba(0,212,255,.6)}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">
+        <div class="chain-icon">⛓</div>
+        CHAINFLOW
+      </div>
+      <div class="logo-sub">Decentralized Logistics Network</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">Overview</div>
+      <div class="nav-item active" data-page="dashboard" onclick="navigate('dashboard',this)">
+        <span class="icon">◈</span>Dashboard
+      </div>
+      <div class="nav-item" data-page="shipments" onclick="navigate('shipments',this)">
+        <span class="icon">⬡</span>Shipments
+        <span class="badge warn" id="badge-shipments">6</span>
+      </div>
+      <div class="nav-section">Contracts</div>
+      <div class="nav-item" data-page="contracts" onclick="navigate('contracts',this)">
+        <span class="icon">📄</span>Smart Contracts
+        <span class="badge ok" id="badge-contracts">6</span>
+      </div>
+      <div class="nav-item" data-page="create-contract" onclick="navigate('create-contract',this)">
+        <span class="icon">✦</span>New Contract
+      </div>
+      <div class="nav-section">Intelligence</div>
+      <div class="nav-item" data-page="insights" onclick="navigate('insights',this)">
+        <span class="icon">◎</span>AI Insights
+        <span class="badge" id="badge-insights">8</span>
+      </div>
+      <div class="nav-item" data-page="analytics" onclick="navigate('analytics',this)">
+        <span class="icon">▦</span>Analytics
+      </div>
+      <div class="nav-section">Settlement</div>
+      <div class="nav-item" data-page="payments" onclick="navigate('payments',this)">
+        <span class="icon">₿</span>Payments
+      </div>
+      <div class="nav-item" data-page="network" onclick="navigate('network',this)">
+        <span class="icon">⚡</span>Network
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <span class="conn-dot"></span>
+      <span id="ws-status">LIVE FEED ACTIVE</span>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <!-- TICKER -->
+    <div class="ticker" id="ticker">
+      <div class="ticker-item"><span class="key">BTC/USD</span><span class="val btc" id="tick-btc">–</span></div>
+      <div class="ticker-item"><span class="key">BLOCK</span><span class="val" id="tick-block">–</span></div>
+      <div class="ticker-item"><span class="key">MEMPOOL</span><span class="val" id="tick-mempool">–</span></div>
+      <div class="ticker-item"><span class="key">FEE (sat/vB)</span><span class="val" id="tick-fee">–</span></div>
+      <div class="ticker-item"><span class="key">LN CAP</span><span class="val cyan" id="tick-ln-cap">–</span></div>
+      <div class="ticker-item"><span class="key">LN CHANNELS</span><span class="val" id="tick-ln-ch">–</span></div>
+    </div>
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="topbar-title" id="topbar-title">DASHBOARD</div>
+      <div class="topbar-pills">
+        <div class="pill btc-pill">₿ <span class="val" id="bar-btc">$–</span></div>
+        <div class="pill ln-pill">⚡ <span class="val" id="bar-ln">–ch</span></div>
+        <div class="pill blk-pill">■ <span class="val" id="bar-block">#–</span></div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="openCreateShipment()">+ SHIPMENT</button>
+      <button class="btn btn-cyan btn-sm" onclick="navigate('create-contract',document.querySelector('[data-page=create-contract]'))">+ CONTRACT</button>
+    </div>
+
+    <!-- ═══════════════════ DASHBOARD PAGE ═══════════════════ -->
+    <div class="page active" id="page-dashboard">
+      <div class="kpi-strip">
+        <div class="kpi btc">
+          <div class="kpi-label">Active Shipments</div>
+          <div class="kpi-value" id="kpi-shipments">–</div>
+          <div class="kpi-sub"><span class="up" id="kpi-ship-change">+0</span> vs last week</div>
+        </div>
+        <div class="kpi cyan">
+          <div class="kpi-label">Contracts Value (BTC)</div>
+          <div class="kpi-value" id="kpi-btc-value">–</div>
+          <div class="kpi-sub"><span id="kpi-btc-usd">$–</span></div>
+        </div>
+        <div class="kpi green">
+          <div class="kpi-label">On-Time Rate</div>
+          <div class="kpi-value" id="kpi-ontime">–</div>
+          <div class="kpi-sub">30-day rolling avg</div>
+        </div>
+        <div class="kpi purple">
+          <div class="kpi-label">Payments Settled</div>
+          <div class="kpi-value" id="kpi-paid">–</div>
+          <div class="kpi-sub" id="kpi-paid-btc">– BTC</div>
+        </div>
+      </div>
+
+      <div class="grid-65">
+        <!-- Shipment Volume Chart -->
+        <div class="card">
+          <div class="card-head">
+            <h3>Shipment Volume & Performance</h3>
+            <button class="btn btn-ghost btn-sm" onclick="loadTimeseries()">↻</button>
+          </div>
+          <div class="card-body"><div class="chart-wrap-lg"><canvas id="chart-volume"></canvas></div></div>
+        </div>
+        <!-- Network Stats -->
+        <div class="card">
+          <div class="card-head"><h3>Network Status</h3></div>
+          <div class="card-body">
+            <div class="stat-row"><span class="stat-label">BTC Price</span><span class="stat-val" id="net-price">–</span></div>
+            <div class="stat-row"><span class="stat-label">Block Height</span><span class="stat-val" id="net-block">–</span></div>
+            <div class="stat-row"><span class="stat-label">Avg Fee (sat/vB)</span><span class="stat-val" id="net-fee">–</span></div>
+            <div class="stat-row"><span class="stat-label">Mempool Txns</span><span class="stat-val" id="net-mempool">–</span></div>
+            <div class="stat-row"><span class="stat-label">LN Capacity</span><span class="stat-val" id="net-ln-cap">–</span></div>
+            <div class="stat-row"><span class="stat-label">LN Channels</span><span class="stat-val" id="net-ln-ch">–</span></div>
+            <div class="stat-row"><span class="stat-label">LN Node Balance</span><span class="stat-val" id="net-ln-bal">–</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Recent Shipments -->
+        <div class="card">
+          <div class="card-head">
+            <h3>Active Shipments</h3>
+            <button class="btn btn-ghost btn-sm" onclick="navigate('shipments',document.querySelector('[data-page=shipments]'))">View All →</button>
+          </div>
+          <div class="card-scroll">
+            <table class="tbl"><thead><tr>
+              <th>Tracking</th><th>Route</th><th>Status</th><th>Risk</th>
+            </tr></thead>
+            <tbody id="dash-shipments-tbody"></tbody></table>
+          </div>
+        </div>
+        <!-- AI Insights -->
+        <div class="card">
+          <div class="card-head">
+            <h3>⬡ AI Insights</h3>
+            <button class="btn btn-ghost btn-sm" onclick="refreshInsights()">↻ Refresh</button>
+          </div>
+          <div class="card-body card-scroll" style="max-height:280px">
+            <div class="insight-list" id="dash-insights"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════ SHIPMENTS PAGE ═══════════════════ -->
+    <div class="page" id="page-shipments">
+      <!-- World map visualization -->
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-head">
+          <h3>⬡ Global Shipment Tracker</h3>
+          <span style="font-family:var(--font-mono);font-size:10px;color:var(--muted)">LIVE — UPDATES EVERY 8s</span>
+          <button class="btn btn-ghost btn-sm" onclick="loadShipments()">↻</button>
+        </div>
+        <div class="card-body">
+          <div class="map-container" id="world-map">
+            <div class="map-grid"></div>
+            <div class="map-label">
+              <div style="font-size:11px;color:var(--dim);margin-bottom:8px">GLOBAL SHIPMENT NETWORK</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h3>All Shipments</h3>
+          <div style="display:flex;gap:8px">
+            <select class="form-select" style="width:140px;padding:4px 8px;font-size:11px" id="ship-filter-status" onchange="filterShipments()">
+              <option value="">All Statuses</option>
+              <option value="DRAFT">Draft</option>
+              <option value="REGISTERED">Registered</option>
+              <option value="IN_TRANSIT">In Transit</option>
+              <option value="AT_CUSTOMS">At Customs</option>
+              <option value="DELAYED">Delayed</option>
+              <option value="DELIVERED">Delivered</option>
+              <option value="COMPLETED">Completed</option>
+            </select>
+            <button class="btn btn-primary btn-sm" onclick="openCreateShipment()">+ New Shipment</button>
+          </div>
+        </div>
+        <div class="card-scroll" style="max-height:500px">
+          <table class="tbl"><thead><tr>
+            <th>Tracking ID</th><th>Description</th><th>Origin → Dest</th>
+            <th>Cargo</th><th>Value</th><th>Status</th><th>Delay Risk</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="shipments-tbody"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════ CONTRACTS PAGE ═══════════════════ -->
+    <div class="page" id="page-contracts">
+      <div class="card">
+        <div class="card-head">
+          <h3>Smart Contracts</h3>
+          <button class="btn btn-ghost btn-sm" onclick="loadContracts()">↻ Refresh</button>
+          <button class="btn btn-primary btn-sm" onclick="navigate('create-contract',document.querySelector('[data-page=create-contract]'))">+ New Contract</button>
+        </div>
+        <div class="card-scroll" style="max-height:600px">
+          <table class="tbl"><thead><tr>
+            <th>Contract Hash</th><th>Title</th><th>Value (BTC)</th><th>Method</th>
+            <th>Parties</th><th>Progress</th><th>Status</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="contracts-tbody"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════ CONTRACT DETAIL PAGE ═══════════════════ -->
+    <div class="page" id="page-contract-detail">
+      <button class="btn btn-ghost btn-sm" onclick="navigate('contracts',document.querySelector('[data-page=contracts]'))" style="margin-bottom:14px">← Back to Contracts</button>
+      <div class="grid-65">
+        <div id="contract-detail-main"></div>
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-head"><h3>Milestone Progress</h3></div>
+            <div class="card-body">
+              <div class="timeline" id="contract-milestones"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>⚡ Payments</h3></div>
+            <div class="card-body" id="contract-payments"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════ CREATE CONTRACT PAGE ═══════════════════ -->
+    <div class="page" id="page-create-contract">
+      <div style="max-width:760px;margin:0 auto">
+        <div class="card">
+          <div class="card-head"><h3>✦ New Smart Contract Wizard</h3></div>
+          <div class="card-body">
+            <div class="form-2">
+              <div class="form-group">
+                <label class="form-label">Contract Title</label>
+                <input class="form-input" id="cc-title" placeholder="e.g. SC-2025: Electronics Shipment"/>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Linked Shipment (optional)</label>
+                <select class="form-select" id="cc-shipment">
+                  <option value="">— None —</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-2">
+              <div class="form-group">
+                <label class="form-label">Total Value (BTC)</label>
+                <input class="form-input" id="cc-btc" type="number" step="0.0001" placeholder="0.0500"/>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Payment Method</label>
+                <select class="form-select" id="cc-method">
+                  <option value="BITCOIN">On-Chain Bitcoin</option>
+                  <option value="LIGHTNING">Lightning Network</option>
+                  <option value="MULTI_TOKEN">Multi-Token</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-2">
+              <div class="form-group">
+                <label class="form-label">Expiry (days)</label>
+                <input class="form-input" id="cc-expiry" type="number" value="90"/>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Options</label>
+                <div style="display:flex;gap:16px;padding-top:6px">
+                  <label style="display:flex;gap:6px;align-items:center;font-size:12px;cursor:pointer">
+                    <input type="checkbox" id="cc-auto" checked/> Auto-Execute
+                  </label>
+                  <label style="display:flex;gap:6px;align-items:center;font-size:12px;cursor:pointer">
+                    <input type="checkbox" id="cc-xchain"/> Cross-Chain
+                  </label>
+                </div>
+              </div>
+            </div>
+            <hr style="border:none;border-top:1px solid var(--border);margin:16px 0"/>
+            <h4 style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:12px;font-family:var(--font-mono)">Contract Terms</h4>
+            <div class="form-2">
+              <div class="form-group">
+                <label class="form-label">Incoterms</label>
+                <select class="form-select" id="cc-incoterms">
+                  <option>CIF</option><option>FOB</option><option>DDP</option><option>EXW</option><option>DAP</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Governing Law</label>
+                <select class="form-select" id="cc-law">
+                  <option>English Law</option><option>New York Law</option><option>Singapore Law</option><option>Swiss Law</option>
+                </select>
+              </div>
+            </div>
+            <hr style="border:none;border-top:1px solid var(--border);margin:16px 0"/>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+              <h4 style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-family:var(--font-mono)">Milestones</h4>
+              <button class="btn btn-ghost btn-sm" onclick="addMilestoneRow()">+ Add Milestone</button>
+            </div>
+            <div id="milestone-rows"></div>
+            <div style="margin-top:20px;display:flex;justify-content:flex-end;gap:10px">
+              <button class="btn btn-ghost" onclick="navigate('contracts',document.querySelector('[data-page=contracts]'))">Cancel</button>
+              <button class="btn btn-primary" onclick="submitContract()">⚡ Register Contract</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════ AI INSIGHTS PAGE ═══════════════════ -->
+    <div class="page" id="page-insights">
+      <div class="grid-65">
+        <div>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+            <h2 style="font-size:14px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;flex:1">⬡ AI Intelligence Feed</h2>
+            <button class="btn btn-ghost btn-sm" onclick="loadInsights()">↻ Refresh Feed</button>
+            <select class="form-select" style="width:140px;padding:4px 8px;font-size:11px" id="insight-filter" onchange="filterInsights()">
+              <option value="">All Types</option>
+              <option value="DELAY_RISK">Delay Risk</option>
+              <option value="ROUTE_OPT">Route Optimization</option>
+              <option value="DEMAND_FORECAST">Demand Forecast</option>
+              <option value="CONTRACT_RISK">Contract Risk</option>
+              <option value="COST_SAVING">Cost Saving</option>
+              <option value="REGULATORY">Regulatory</option>
+            </select>
+          </div>
+          <div class="insight-list" id="insights-list"></div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-head"><h3>Demand Forecast</h3></div>
+            <div class="card-body">
+              <div class="form-2" style="margin-bottom:12px">
+                <select class="form-select" id="fc-region" style="font-size:11px">
+                  <option>Asia-Pacific</option><option>Europe</option><option>North America</option><option>Middle East</option><option>Africa</option>
+                </select>
+                <select class="form-select" id="fc-cargo" style="font-size:11px">
+                  <option>ELECTRONICS</option><option>AUTOMOTIVE</option><option>PHARMA</option><option>AGRICULTURAL</option><option>MACHINERY</option>
+                </select>
+              </div>
+              <button class="btn btn-ghost btn-sm" style="width:100%;margin-bottom:12px" onclick="runForecast()">▶ Run Forecast</button>
+              <div id="forecast-result" class="empty"><div class="empty-icon">◎</div>Run a forecast above</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Risk Distribution</h3></div>
+            <div class="card-body"><div class="chart-wrap"><canvas id="chart-risk"></canvas></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════ ANALYTICS PAGE ═══════════════════ -->
+    <div class="page" id="page-analytics">
+      <div class="kpi-strip" id="analytics-kpi-strip">
+        <div class="kpi btc"><div class="kpi-label">Total Shipments</div><div class="kpi-value" id="an-ship-total">–</div></div>
+        <div class="kpi cyan"><div class="kpi-label">Avg Delay Risk</div><div class="kpi-value" id="an-risk">–</div></div>
+        <div class="kpi green"><div class="kpi-label">Contracts Active</div><div class="kpi-value" id="an-c-active">–</div></div>
+        <div class="kpi purple"><div class="kpi-label">Total BTC Value</div><div class="kpi-value" id="an-btc-total">–</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>Shipment Volume (30d)</h3></div>
+          <div class="card-body"><div class="chart-wrap-lg"><canvas id="chart-an-vol"></canvas></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>On-Time Delivery Rate</h3></div>
+          <div class="card-body"><div class="chart-wrap-lg"><canvas id="chart-an-otd"></canvas></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>BTC Settled per Day</h3></div>
+          <div class="card-body"><div class="chart-wrap-lg"><canvas id="chart-an-btc"></canvas></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Contract Status Distribution</h3></div>
+          <div class="card-body" style="display:flex;align-items:center;gap:16px">
+            <div class="chart-wrap" style="width:180px;height:180px;flex-shrink:0"><canvas id="chart-an-contracts"></canvas></div>
+            <div id="an-contracts-legend" style="font-size:11px;font-family:var(--font-mono);color:var(--muted)"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════ PAYMENTS PAGE ═══════════════════ -->
+    <div class="page" id="page-payments">
+      <div class="grid-2" style="margin-bottom:16px">
+        <div class="kpi btc"><div class="kpi-label">Total Paid (BTC)</div><div class="kpi-value" id="pay-btc-total">–</div></div>
+        <div class="kpi cyan"><div class="kpi-label">Total Paid (USD)</div><div class="kpi-value" id="pay-usd-total">–</div></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h3>₿ Payment Ledger</h3>
+          <button class="btn btn-ghost btn-sm" onclick="loadPayments()">↻</button>
+        </div>
+        <div class="card-scroll" style="max-height:550px">
+          <table class="tbl"><thead><tr>
+            <th>TxID / Hash</th><th>Contract</th><th>Amount (BTC)</th><th>USD</th>
+            <th>Method</th><th>Status</th><th>Confirmations</th><th>Time</th>
+          </tr></thead>
+          <tbody id="payments-tbody"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════ NETWORK PAGE ═══════════════════ -->
+    <div class="page" id="page-network">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>₿ Bitcoin Network</h3></div>
+          <div class="card-body">
+            <div class="stat-row"><span class="stat-label">Price (USD)</span><span class="stat-val glow-btc" id="nw-btc-price">–</span></div>
+            <div class="stat-row"><span class="stat-label">Block Height</span><span class="stat-val" id="nw-block">–</span></div>
+            <div class="stat-row"><span class="stat-label">Mempool Transactions</span><span class="stat-val" id="nw-mempool">–</span></div>
+            <div class="stat-row"><span class="stat-label">Avg Fee (sat/vByte)</span><span class="stat-val" id="nw-fee">–</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>⚡ Lightning Node</h3></div>
+          <div class="card-body">
+            <div class="stat-row"><span class="stat-label">Node ID</span><span class="stat-val" style="font-size:9px" id="nw-node-id">–</span></div>
+            <div class="stat-row"><span class="stat-label">Active Channels</span><span class="stat-val" id="nw-channels">–</span></div>
+            <div class="stat-row"><span class="stat-label">Peers</span><span class="stat-val" id="nw-peers">–</span></div>
+            <div class="stat-row"><span class="stat-label">Local Balance</span><span class="stat-val glow-cyan" id="nw-local-bal">–</span></div>
+            <div class="stat-row"><span class="stat-label">Network Capacity</span><span class="stat-val" id="nw-net-cap">–</span></div>
+            <div class="stat-row"><span class="stat-label">Network Channels</span><span class="stat-val" id="nw-net-ch">–</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>⚡ LN Payment Tester</h3></div>
+        <div class="card-body">
+          <div class="form-2">
+            <div class="form-group">
+              <label class="form-label">Amount (sats)</label>
+              <input class="form-input" id="ln-test-sats" type="number" value="1000" placeholder="1000"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Memo</label>
+              <input class="form-input" id="ln-test-memo" placeholder="Test payment"/>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-cyan" onclick="testLNInvoice()">Create Invoice</button>
+            <button class="btn btn-ghost" onclick="testLNPayment()">Simulate Payment</button>
+          </div>
+          <pre id="ln-test-output" style="margin-top:12px;background:var(--bg3);padding:12px;border-radius:6px;font-size:10px;color:var(--cyan);overflow-x:auto;display:none"></pre>
+        </div>
+      </div>
+    </div>
+  </div><!-- end .main -->
+</div><!-- end #app -->
+
+<!-- DETAIL PANEL -->
+<div class="detail-panel" id="detail-panel">
+  <div class="detail-head">
+    <div>
+      <div style="font-size:10px;color:var(--muted);font-family:var(--font-mono);letter-spacing:.1em" id="detail-type">SHIPMENT</div>
+      <div style="font-size:15px;font-weight:800;margin-top:2px" id="detail-title">–</div>
+      <div style="margin-top:6px" id="detail-badge"></div>
+    </div>
+    <button class="detail-close" onclick="closeDetail()">✕</button>
+  </div>
+  <div class="detail-body" id="detail-body"></div>
+</div>
+
+<!-- CREATE SHIPMENT MODAL -->
+<div class="modal-bg" id="modal-create-shipment">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Register New Shipment</h2>
+      <button class="modal-close" onclick="closeModal('modal-create-shipment')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-2">
+        <div class="form-group">
+          <label class="form-label">Origin Port</label>
+          <select class="form-select" id="sh-origin">
+            <option>Shanghai</option><option>Singapore</option><option>Rotterdam</option>
+            <option>Los Angeles</option><option>Dubai</option><option>Hamburg</option>
+            <option>Busan</option><option>Hong Kong</option><option>New York</option>
+            <option>Tokyo</option><option>Mumbai</option><option>Santos</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Destination Port</label>
+          <select class="form-select" id="sh-dest">
+            <option>Rotterdam</option><option>Hamburg</option><option>Los Angeles</option>
+            <option>New York</option><option>Dubai</option><option>Singapore</option>
+            <option>Mumbai</option><option>Tokyo</option><option>Santos</option>
+            <option>Shanghai</option><option>Busan</option><option>Lagos</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <input class="form-input" id="sh-desc" placeholder="e.g. Electronics — Samsung Q4 inventory"/>
+      </div>
+      <div class="form-2">
+        <div class="form-group">
+          <label class="form-label">Cargo Type</label>
+          <select class="form-select" id="sh-cargo">
+            <option>GENERAL</option><option>ELECTRONICS</option><option>AUTOMOTIVE</option>
+            <option>PHARMA</option><option>LUXURY</option><option>AGRICULTURAL</option>
+            <option>MACHINERY</option><option>CHEMICALS</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Priority</label>
+          <select class="form-select" id="sh-priority">
+            <option>STANDARD</option><option>EXPRESS</option><option>ECONOMY</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-2">
+        <div class="form-group">
+          <label class="form-label">Weight (kg)</label>
+          <input class="form-input" id="sh-weight" type="number" placeholder="10000"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Value (USD)</label>
+          <input class="form-input" id="sh-value" type="number" placeholder="500000"/>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('modal-create-shipment')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitShipment()">Register Shipment</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toasts"></div>
